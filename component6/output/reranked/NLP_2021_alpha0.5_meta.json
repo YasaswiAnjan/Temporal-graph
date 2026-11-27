@@ -1,0 +1,20 @@
+{
+  "domain": "NLP",
+  "cutoff": 2021,
+  "alpha": 0.5,
+  "fusion_mode": "score",
+  "citation_path": "Semantic Scholar API (citation-weighted)",
+  "vel_window": [
+    2019,
+    2021
+  ],
+  "legacy": false,
+  "p95": 85.0,
+  "n_pairs_in": 500,
+  "n_pairs_out": 337,
+  "n_diversity_dropped": 163,
+  "n_missing_velocity": 0,
+  "source_gap_path": "/Users/anjan/Desktop/sdp/component5/output/gaps/NLP_2021_alpha0.5.json",
+  "generated_at": "2026-11-27T15:34:03",
+  "seconds": 0.008
+}

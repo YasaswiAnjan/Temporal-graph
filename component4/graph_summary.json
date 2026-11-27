@@ -1,0 +1,401 @@
+{
+  "generated_at": "2026-11-27T01:20:01",
+  "generator": "component4/build_graph.py",
+  "networkx_version": "3.3",
+  "architecture": "networkx.MultiDiGraph",
+  "input": {
+    "source": "preprocessing/output/{DOMAIN}_{cutoff}_train/",
+    "cutoff_local": true,
+    "threshold": 85.0,
+    "source_sha256": {
+      "entities": "2b16609d4c4109efd48fbe356ab49545c65b0df92c40b2f68d4529cb66d59587",
+      "extracted": "4dbd593e496753b8bca0e9fcc1c1685467dff7c063bdecbdaa088d1e58d93b44",
+      "relations": "ef78acaed80711dd31105ac2bf722b7ae3f13a12dbd34d34b1a8028bc4301b21"
+    },
+    "source_papers": {
+      "NLP": 2800,
+      "COVID": 1200
+    },
+    "all_leak_checks_true": true
+  },
+  "graphs": {
+    "NLP_2021": {
+      "domain": "NLP",
+      "cutoff": 2021,
+      "nodes": 14254,
+      "edges": 26893,
+      "edgeless_nodes": 2226,
+      "self_loops": 211,
+      "relation_types": {
+        "ENTITY_ASSOCIATED_WITH_ENTITY": 9723,
+        "METHOD_APPLIED_TO": 2497,
+        "METHOD_EVALUATED_BY": 2982,
+        "USED_FOR": 11691
+      },
+      "edges_by_year": {
+        "2018": 6329,
+        "2019": 6674,
+        "2020": 6888,
+        "2021": 7002
+      },
+      "cumulative_by_year": {
+        "2018": {
+          "nodes": 3508,
+          "edges": 6329
+        },
+        "2019": {
+          "nodes": 6415,
+          "edges": 13003
+        },
+        "2020": {
+          "nodes": 9277,
+          "edges": 19891
+        },
+        "2021": {
+          "nodes": 12028,
+          "edges": 26893
+        }
+      },
+      "years_covered": [
+        2018,
+        2019,
+        2020,
+        2021
+      ],
+      "source_manifest": "preprocessing/output/NLP_2021_train/manifest.json",
+      "source_sha256": {
+        "entities": "d4b1e764074cbe27fa75f54995f9c50c014185e6c5a3213590dcc5a9b511ff7b",
+        "extracted": "17420f0c9f99e2c6de8ebdf4eee1d0a7e365271fb3da5056ddf2386e7a3a968b",
+        "relations": "ccb22af833cc761fe89348496d014d103985c8e9aecee1305567efd27421dd47"
+      },
+      "source_papers": 2800,
+      "train_papers": 1600,
+      "threshold": 85.0,
+      "leak_checks": {
+        "no_future_paper_in_train": true,
+        "train_test_paper_ids_disjoint": true,
+        "test_canonical_ids_subset_of_train": true,
+        "crosswalk_complete": true
+      },
+      "graph_file": "component4/output/graphs/NLP_2021.gpickle"
+    },
+    "NLP_2022": {
+      "domain": "NLP",
+      "cutoff": 2022,
+      "nodes": 17556,
+      "edges": 33953,
+      "edgeless_nodes": 2755,
+      "self_loops": 263,
+      "relation_types": {
+        "ENTITY_ASSOCIATED_WITH_ENTITY": 12271,
+        "METHOD_APPLIED_TO": 3221,
+        "METHOD_EVALUATED_BY": 3677,
+        "USED_FOR": 14784
+      },
+      "edges_by_year": {
+        "2018": 6329,
+        "2019": 6674,
+        "2020": 6888,
+        "2021": 7002,
+        "2022": 7060
+      },
+      "cumulative_by_year": {
+        "2018": {
+          "nodes": 3511,
+          "edges": 6329
+        },
+        "2019": {
+          "nodes": 6415,
+          "edges": 13003
+        },
+        "2020": {
+          "nodes": 9276,
+          "edges": 19891
+        },
+        "2021": {
+          "nodes": 12026,
+          "edges": 26893
+        },
+        "2022": {
+          "nodes": 14801,
+          "edges": 33953
+        }
+      },
+      "years_covered": [
+        2018,
+        2019,
+        2020,
+        2021,
+        2022
+      ],
+      "source_manifest": "preprocessing/output/NLP_2022_train/manifest.json",
+      "source_sha256": {
+        "entities": "d4b1e764074cbe27fa75f54995f9c50c014185e6c5a3213590dcc5a9b511ff7b",
+        "extracted": "17420f0c9f99e2c6de8ebdf4eee1d0a7e365271fb3da5056ddf2386e7a3a968b",
+        "relations": "ccb22af833cc761fe89348496d014d103985c8e9aecee1305567efd27421dd47"
+      },
+      "source_papers": 2800,
+      "train_papers": 2000,
+      "threshold": 85.0,
+      "leak_checks": {
+        "no_future_paper_in_train": true,
+        "train_test_paper_ids_disjoint": true,
+        "test_canonical_ids_subset_of_train": true,
+        "crosswalk_complete": true
+      },
+      "graph_file": "component4/output/graphs/NLP_2022.gpickle"
+    },
+    "NLP_2023": {
+      "domain": "NLP",
+      "cutoff": 2023,
+      "nodes": 20864,
+      "edges": 41508,
+      "edgeless_nodes": 3285,
+      "self_loops": 311,
+      "relation_types": {
+        "ENTITY_ASSOCIATED_WITH_ENTITY": 15097,
+        "METHOD_APPLIED_TO": 3992,
+        "METHOD_EVALUATED_BY": 4473,
+        "USED_FOR": 17946
+      },
+      "edges_by_year": {
+        "2018": 6329,
+        "2019": 6674,
+        "2020": 6888,
+        "2021": 7002,
+        "2022": 7060,
+        "2023": 7555
+      },
+      "cumulative_by_year": {
+        "2018": {
+          "nodes": 3507,
+          "edges": 6329
+        },
+        "2019": {
+          "nodes": 6412,
+          "edges": 13003
+        },
+        "2020": {
+          "nodes": 9267,
+          "edges": 19891
+        },
+        "2021": {
+          "nodes": 12015,
+          "edges": 26893
+        },
+        "2022": {
+          "nodes": 14785,
+          "edges": 33953
+        },
+        "2023": {
+          "nodes": 17579,
+          "edges": 41508
+        }
+      },
+      "years_covered": [
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "source_manifest": "preprocessing/output/NLP_2023_train/manifest.json",
+      "source_sha256": {
+        "entities": "d4b1e764074cbe27fa75f54995f9c50c014185e6c5a3213590dcc5a9b511ff7b",
+        "extracted": "17420f0c9f99e2c6de8ebdf4eee1d0a7e365271fb3da5056ddf2386e7a3a968b",
+        "relations": "ccb22af833cc761fe89348496d014d103985c8e9aecee1305567efd27421dd47"
+      },
+      "source_papers": 2800,
+      "train_papers": 2400,
+      "threshold": 85.0,
+      "leak_checks": {
+        "no_future_paper_in_train": true,
+        "train_test_paper_ids_disjoint": true,
+        "test_canonical_ids_subset_of_train": true,
+        "crosswalk_complete": true
+      },
+      "graph_file": "component4/output/graphs/NLP_2023.gpickle"
+    },
+    "COVID_2020": {
+      "domain": "COVID",
+      "cutoff": 2020,
+      "nodes": 3257,
+      "edges": 3730,
+      "edgeless_nodes": 972,
+      "self_loops": 21,
+      "relation_types": {
+        "ENTITY_ASSOCIATED_WITH_ENTITY": 2215,
+        "METHOD_APPLIED_TO": 312,
+        "METHOD_EVALUATED_BY": 133,
+        "USED_FOR": 1070
+      },
+      "edges_by_year": {
+        "2019": 1889,
+        "2020": 1841
+      },
+      "cumulative_by_year": {
+        "2019": {
+          "nodes": 1350,
+          "edges": 1889
+        },
+        "2020": {
+          "nodes": 2285,
+          "edges": 3730
+        }
+      },
+      "years_covered": [
+        2019,
+        2020
+      ],
+      "source_manifest": "preprocessing/output/COVID_2020_train/manifest.json",
+      "source_sha256": {
+        "entities": "2b16609d4c4109efd48fbe356ab49545c65b0df92c40b2f68d4529cb66d59587",
+        "extracted": "4dbd593e496753b8bca0e9fcc1c1685467dff7c063bdecbdaa088d1e58d93b44",
+        "relations": "ef78acaed80711dd31105ac2bf722b7ae3f13a12dbd34d34b1a8028bc4301b21"
+      },
+      "source_papers": 1200,
+      "train_papers": 400,
+      "threshold": 85.0,
+      "leak_checks": {
+        "no_future_paper_in_train": true,
+        "train_test_paper_ids_disjoint": true,
+        "test_canonical_ids_subset_of_train": true,
+        "crosswalk_complete": true
+      },
+      "graph_file": "component4/output/graphs/COVID_2020.gpickle"
+    },
+    "COVID_2021": {
+      "domain": "COVID",
+      "cutoff": 2021,
+      "nodes": 4515,
+      "edges": 5729,
+      "edgeless_nodes": 1300,
+      "self_loops": 44,
+      "relation_types": {
+        "ENTITY_ASSOCIATED_WITH_ENTITY": 3337,
+        "METHOD_APPLIED_TO": 529,
+        "METHOD_EVALUATED_BY": 193,
+        "USED_FOR": 1670
+      },
+      "edges_by_year": {
+        "2019": 1889,
+        "2020": 1841,
+        "2021": 1999
+      },
+      "cumulative_by_year": {
+        "2019": {
+          "nodes": 1354,
+          "edges": 1889
+        },
+        "2020": {
+          "nodes": 2289,
+          "edges": 3730
+        },
+        "2021": {
+          "nodes": 3215,
+          "edges": 5729
+        }
+      },
+      "years_covered": [
+        2019,
+        2020,
+        2021
+      ],
+      "source_manifest": "preprocessing/output/COVID_2021_train/manifest.json",
+      "source_sha256": {
+        "entities": "2b16609d4c4109efd48fbe356ab49545c65b0df92c40b2f68d4529cb66d59587",
+        "extracted": "4dbd593e496753b8bca0e9fcc1c1685467dff7c063bdecbdaa088d1e58d93b44",
+        "relations": "ef78acaed80711dd31105ac2bf722b7ae3f13a12dbd34d34b1a8028bc4301b21"
+      },
+      "source_papers": 1200,
+      "train_papers": 600,
+      "threshold": 85.0,
+      "leak_checks": {
+        "no_future_paper_in_train": true,
+        "train_test_paper_ids_disjoint": true,
+        "test_canonical_ids_subset_of_train": true,
+        "crosswalk_complete": true
+      },
+      "graph_file": "component4/output/graphs/COVID_2021.gpickle"
+    },
+    "COVID_2022": {
+      "domain": "COVID",
+      "cutoff": 2022,
+      "nodes": 5837,
+      "edges": 8473,
+      "edgeless_nodes": 1602,
+      "self_loops": 65,
+      "relation_types": {
+        "ENTITY_ASSOCIATED_WITH_ENTITY": 4971,
+        "METHOD_APPLIED_TO": 775,
+        "METHOD_EVALUATED_BY": 336,
+        "USED_FOR": 2391
+      },
+      "edges_by_year": {
+        "2019": 1889,
+        "2020": 1841,
+        "2021": 1999,
+        "2022": 2744
+      },
+      "cumulative_by_year": {
+        "2019": {
+          "nodes": 1353,
+          "edges": 1889
+        },
+        "2020": {
+          "nodes": 2284,
+          "edges": 3730
+        },
+        "2021": {
+          "nodes": 3211,
+          "edges": 5729
+        },
+        "2022": {
+          "nodes": 4235,
+          "edges": 8473
+        }
+      },
+      "years_covered": [
+        2019,
+        2020,
+        2021,
+        2022
+      ],
+      "source_manifest": "preprocessing/output/COVID_2022_train/manifest.json",
+      "source_sha256": {
+        "entities": "2b16609d4c4109efd48fbe356ab49545c65b0df92c40b2f68d4529cb66d59587",
+        "extracted": "4dbd593e496753b8bca0e9fcc1c1685467dff7c063bdecbdaa088d1e58d93b44",
+        "relations": "ef78acaed80711dd31105ac2bf722b7ae3f13a12dbd34d34b1a8028bc4301b21"
+      },
+      "source_papers": 1200,
+      "train_papers": 800,
+      "threshold": 85.0,
+      "leak_checks": {
+        "no_future_paper_in_train": true,
+        "train_test_paper_ids_disjoint": true,
+        "test_canonical_ids_subset_of_train": true,
+        "crosswalk_complete": true
+      },
+      "graph_file": "component4/output/graphs/COVID_2022.gpickle"
+    }
+  },
+  "totals": {
+    "graphs": 6,
+    "nodes": 66283,
+    "edges": 120286
+  },
+  "cross_domain_edges": 0,
+  "cross_domain_edges_ok": true,
+  "outputs": {
+    "graph_snapshots": "component4/output/graphs",
+    "viewer_data": "component4/output/graph_data.json",
+    "viewer_html": "component4/graph_viewer.html"
+  },
+  "validation": {
+    "all_endpoints_resolved": true,
+    "no_future_year_records": true,
+    "no_cross_domain_edges": true,
+    "crosswalk_complete": true
+  }
+}

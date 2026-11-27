@@ -1,0 +1,1280 @@
+{
+  "fig3": {
+    "entity_f1": {
+      "SciBERT (current)": 0.600058771672054,
+      "RoBERTa": 0.5641618497109827,
+      "PubMedBERT": 0.6081938834391231
+    },
+    "scibert_f1_old_checkpoint": 0.5974499089253188,
+    "current_relation_mix": {
+      "NLP": {
+        "total": 49563,
+        "dominant_type": "USED_FOR",
+        "dominant_n": 21262,
+        "non_dominant_share_pct": 57.1,
+        "type_counts": {
+          "METHOD_APPLIED_TO": 4764,
+          "ENTITY_ASSOCIATED_WITH_ENTITY": 18376,
+          "USED_FOR": 21262,
+          "METHOD_EVALUATED_BY": 5161
+        }
+      },
+      "COVID": {
+        "total": 14295,
+        "dominant_type": "ENTITY_ASSOCIATED_WITH_ENTITY",
+        "dominant_n": 8591,
+        "non_dominant_share_pct": 39.9,
+        "type_counts": {
+          "ENTITY_ASSOCIATED_WITH_ENTITY": 8591,
+          "USED_FOR": 3931,
+          "METHOD_APPLIED_TO": 1307,
+          "METHOD_EVALUATED_BY": 466
+        }
+      }
+    },
+    "old_corpus_typed_share": {
+      "SciBERT": [
+        65.9,
+        45.6
+      ],
+      "RoBERTa": [
+        61.1,
+        39.7
+      ],
+      "PubMedBERT": [
+        61.6,
+        34.6
+      ],
+      "spaCy baseline": [
+        4.3,
+        2.6
+      ]
+    }
+  },
+  "fig4": {
+    "NLP": {
+      "source_graph": "NLP_2023",
+      "years": [
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "nodes": [
+        3507,
+        6412,
+        9267,
+        12015,
+        14785,
+        17579
+      ],
+      "edges": [
+        6329,
+        13003,
+        19891,
+        26893,
+        33953,
+        41508
+      ]
+    },
+    "COVID": {
+      "source_graph": "COVID_2022",
+      "years": [
+        2019,
+        2020,
+        2021,
+        2022
+      ],
+      "nodes": [
+        1353,
+        2284,
+        3211,
+        4235
+      ],
+      "edges": [
+        1889,
+        3730,
+        5729,
+        8473
+      ]
+    }
+  },
+  "fig5": {
+    "NLP_strict (PRIMARY)": {
+      "Fused \u03b1=0.5": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 82.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 78.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 68.0
+        }
+      },
+      "Random (own pool)": {
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 45.6
+        },
+        "2022": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 49.2
+        },
+        "2023": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.4
+        }
+      },
+      "Co-occurrence": {
+        "2021": {
+          "hits": 0,
+          "n": 6,
+          "strict_pct": 0.0,
+          "lenient_pct": 16.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 4,
+          "strict_pct": 0.0,
+          "lenient_pct": 75.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 8,
+          "strict_pct": 0.0,
+          "lenient_pct": 50.0
+        }
+      }
+    },
+    "COVID_strict (PRIMARY)": {
+      "Fused \u03b1=0.5": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 50.67
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 44.0
+        }
+      },
+      "Random (own pool)": {
+        "2020": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.27
+        },
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.93
+        },
+        "2022": {
+          "hits": 1,
+          "n": 750,
+          "strict_pct": 0.13,
+          "lenient_pct": 18.67
+        }
+      },
+      "Co-occurrence": {
+        "2020": {
+          "hits": 2,
+          "n": 19,
+          "strict_pct": 10.53,
+          "lenient_pct": 36.84
+        },
+        "2021": {
+          "hits": 0,
+          "n": 29,
+          "strict_pct": 0.0,
+          "lenient_pct": 24.14
+        },
+        "2022": {
+          "hits": 0,
+          "n": 23,
+          "strict_pct": 0.0,
+          "lenient_pct": 21.74
+        }
+      }
+    },
+    "NLP_lenient (SECONDARY)": {
+      "Fused \u03b1=0.5": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 82.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 78.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 68.0
+        }
+      },
+      "Random (own pool)": {
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 45.6
+        },
+        "2022": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 49.2
+        },
+        "2023": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.4
+        }
+      },
+      "Co-occurrence": {
+        "2021": {
+          "hits": 0,
+          "n": 6,
+          "strict_pct": 0.0,
+          "lenient_pct": 16.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 4,
+          "strict_pct": 0.0,
+          "lenient_pct": 75.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 8,
+          "strict_pct": 0.0,
+          "lenient_pct": 50.0
+        }
+      }
+    },
+    "COVID_lenient (SECONDARY)": {
+      "Fused \u03b1=0.5": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 50.67
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 44.0
+        }
+      },
+      "Random (own pool)": {
+        "2020": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.27
+        },
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.93
+        },
+        "2022": {
+          "hits": 1,
+          "n": 750,
+          "strict_pct": 0.13,
+          "lenient_pct": 18.67
+        }
+      },
+      "Co-occurrence": {
+        "2020": {
+          "hits": 2,
+          "n": 19,
+          "strict_pct": 10.53,
+          "lenient_pct": 36.84
+        },
+        "2021": {
+          "hits": 0,
+          "n": 29,
+          "strict_pct": 0.0,
+          "lenient_pct": 24.14
+        },
+        "2022": {
+          "hits": 0,
+          "n": 23,
+          "strict_pct": 0.0,
+          "lenient_pct": 21.74
+        }
+      }
+    }
+  },
+  "fig6": {
+    "NLP_strict (PRIMARY)": {
+      "Fused \u03b1=0 (headline)": {
+        "2021": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 96.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 92.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 90.67
+        }
+      },
+      "Fused \u03b1=0.5 (control)": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 82.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 78.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 68.0
+        }
+      },
+      "Velocity corrected": {
+        "2021": {
+          "hits": 4,
+          "n": 75,
+          "strict_pct": 5.33,
+          "lenient_pct": 89.33
+        },
+        "2022": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 85.33
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 81.33
+        }
+      },
+      "Velocity legacy": {
+        "2021": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 85.33
+        },
+        "2022": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 90.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 85.33
+        }
+      },
+      "Random (own pool)": {
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 45.6
+        },
+        "2022": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 49.2
+        },
+        "2023": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.4
+        }
+      }
+    },
+    "COVID_strict (PRIMARY)": {
+      "Fused \u03b1=0 (headline)": {
+        "2020": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2021": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2022": {
+          "hits": 11,
+          "n": 75,
+          "strict_pct": 14.67,
+          "lenient_pct": 89.33
+        }
+      },
+      "Fused \u03b1=0.5 (control)": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 50.67
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 44.0
+        }
+      },
+      "Velocity corrected": {
+        "2020": {
+          "hits": 9,
+          "n": 75,
+          "strict_pct": 12.0,
+          "lenient_pct": 60.0
+        },
+        "2021": {
+          "hits": 7,
+          "n": 75,
+          "strict_pct": 9.33,
+          "lenient_pct": 81.33
+        },
+        "2022": {
+          "hits": 3,
+          "n": 75,
+          "strict_pct": 4.0,
+          "lenient_pct": 77.33
+        }
+      },
+      "Velocity legacy": {
+        "2020": {
+          "hits": 5,
+          "n": 75,
+          "strict_pct": 6.67,
+          "lenient_pct": 70.67
+        },
+        "2021": {
+          "hits": 4,
+          "n": 75,
+          "strict_pct": 5.33,
+          "lenient_pct": 77.33
+        },
+        "2022": {
+          "hits": 4,
+          "n": 75,
+          "strict_pct": 5.33,
+          "lenient_pct": 77.33
+        }
+      },
+      "Random (own pool)": {
+        "2020": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.27
+        },
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.93
+        },
+        "2022": {
+          "hits": 1,
+          "n": 750,
+          "strict_pct": 0.13,
+          "lenient_pct": 18.67
+        }
+      }
+    },
+    "NLP_lenient (SECONDARY)": {
+      "Fused \u03b1=0 (headline)": {
+        "2021": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 96.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 92.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 90.67
+        }
+      },
+      "Fused \u03b1=0.5 (control)": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 82.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 78.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 68.0
+        }
+      },
+      "Velocity corrected": {
+        "2021": {
+          "hits": 4,
+          "n": 75,
+          "strict_pct": 5.33,
+          "lenient_pct": 89.33
+        },
+        "2022": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 85.33
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 81.33
+        }
+      },
+      "Velocity legacy": {
+        "2021": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 85.33
+        },
+        "2022": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 90.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 85.33
+        }
+      },
+      "Random (own pool)": {
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 45.6
+        },
+        "2022": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 49.2
+        },
+        "2023": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.4
+        }
+      }
+    },
+    "COVID_lenient (SECONDARY)": {
+      "Fused \u03b1=0 (headline)": {
+        "2020": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2021": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2022": {
+          "hits": 11,
+          "n": 75,
+          "strict_pct": 14.67,
+          "lenient_pct": 89.33
+        }
+      },
+      "Fused \u03b1=0.5 (control)": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 50.67
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 44.0
+        }
+      },
+      "Velocity corrected": {
+        "2020": {
+          "hits": 9,
+          "n": 75,
+          "strict_pct": 12.0,
+          "lenient_pct": 60.0
+        },
+        "2021": {
+          "hits": 7,
+          "n": 75,
+          "strict_pct": 9.33,
+          "lenient_pct": 81.33
+        },
+        "2022": {
+          "hits": 3,
+          "n": 75,
+          "strict_pct": 4.0,
+          "lenient_pct": 77.33
+        }
+      },
+      "Velocity legacy": {
+        "2020": {
+          "hits": 5,
+          "n": 75,
+          "strict_pct": 6.67,
+          "lenient_pct": 70.67
+        },
+        "2021": {
+          "hits": 4,
+          "n": 75,
+          "strict_pct": 5.33,
+          "lenient_pct": 77.33
+        },
+        "2022": {
+          "hits": 4,
+          "n": 75,
+          "strict_pct": 5.33,
+          "lenient_pct": 77.33
+        }
+      },
+      "Random (own pool)": {
+        "2020": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.27
+        },
+        "2021": {
+          "hits": 0,
+          "n": 750,
+          "strict_pct": 0.0,
+          "lenient_pct": 20.93
+        },
+        "2022": {
+          "hits": 1,
+          "n": 750,
+          "strict_pct": 0.13,
+          "lenient_pct": 18.67
+        }
+      }
+    }
+  },
+  "fig7": {
+    "NLP_strict (PRIMARY)": {
+      "0.0": {
+        "2021": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 96.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 92.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 90.67
+        }
+      },
+      "0.25": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 84.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 85.33
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 74.67
+        }
+      },
+      "0.5": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 82.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 78.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 68.0
+        }
+      },
+      "0.75": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 52.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 40.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 40.0
+        }
+      },
+      "1.0": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 5.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 38.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 21.33
+        }
+      }
+    },
+    "COVID_strict (PRIMARY)": {
+      "0.0": {
+        "2020": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2021": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2022": {
+          "hits": 11,
+          "n": 75,
+          "strict_pct": 14.67,
+          "lenient_pct": 89.33
+        }
+      },
+      "0.25": {
+        "2020": {
+          "hits": 3,
+          "n": 75,
+          "strict_pct": 4.0,
+          "lenient_pct": 68.0
+        },
+        "2021": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 65.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 53.33
+        }
+      },
+      "0.5": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 50.67
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 44.0
+        }
+      },
+      "0.75": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 26.67
+        },
+        "2021": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 33.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 34.67
+        }
+      },
+      "1.0": {
+        "2020": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 16.0
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 17.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 8.0
+        }
+      }
+    },
+    "NLP_lenient (SECONDARY)": {
+      "0.0": {
+        "2021": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 96.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 92.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 90.67
+        }
+      },
+      "0.25": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 84.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 85.33
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 74.67
+        }
+      },
+      "0.5": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 82.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 78.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 68.0
+        }
+      },
+      "0.75": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 52.0
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 40.0
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 40.0
+        }
+      },
+      "1.0": {
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 5.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 38.67
+        },
+        "2023": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 21.33
+        }
+      }
+    },
+    "COVID_lenient (SECONDARY)": {
+      "0.0": {
+        "2020": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2021": {
+          "hits": 10,
+          "n": 75,
+          "strict_pct": 13.33,
+          "lenient_pct": 94.67
+        },
+        "2022": {
+          "hits": 11,
+          "n": 75,
+          "strict_pct": 14.67,
+          "lenient_pct": 89.33
+        }
+      },
+      "0.25": {
+        "2020": {
+          "hits": 3,
+          "n": 75,
+          "strict_pct": 4.0,
+          "lenient_pct": 68.0
+        },
+        "2021": {
+          "hits": 1,
+          "n": 75,
+          "strict_pct": 1.33,
+          "lenient_pct": 65.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 53.33
+        }
+      },
+      "0.5": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 50.67
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 46.67
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 44.0
+        }
+      },
+      "0.75": {
+        "2020": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 26.67
+        },
+        "2021": {
+          "hits": 2,
+          "n": 75,
+          "strict_pct": 2.67,
+          "lenient_pct": 33.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 34.67
+        }
+      },
+      "1.0": {
+        "2020": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 16.0
+        },
+        "2021": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 17.33
+        },
+        "2022": {
+          "hits": 0,
+          "n": 75,
+          "strict_pct": 0.0,
+          "lenient_pct": 8.0
+        }
+      }
+    }
+  },
+  "fig8": {
+    "NLP_strict (PRIMARY)": {
+      "random_baseline_mean_pct": 0.0,
+      "cutoffs": {
+        "2021": [
+          2.67,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "2022": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "2023": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "COVID_strict (PRIMARY)": {
+      "random_baseline_mean_pct": 0.04,
+      "cutoffs": {
+        "2020": [
+          13.33,
+          4.0,
+          2.67,
+          2.67,
+          0.0
+        ],
+        "2021": [
+          13.33,
+          1.33,
+          0.0,
+          2.67,
+          0.0
+        ],
+        "2022": [
+          14.67,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "NLP_lenient (SECONDARY)": {
+      "random_baseline_mean_pct": 47.07,
+      "cutoffs": {
+        "2021": [
+          96.0,
+          84.0,
+          82.67,
+          52.0,
+          5.33
+        ],
+        "2022": [
+          92.0,
+          85.33,
+          78.67,
+          40.0,
+          38.67
+        ],
+        "2023": [
+          90.67,
+          74.67,
+          68.0,
+          40.0,
+          21.33
+        ]
+      }
+    },
+    "COVID_lenient (SECONDARY)": {
+      "random_baseline_mean_pct": 19.96,
+      "cutoffs": {
+        "2020": [
+          94.67,
+          68.0,
+          50.67,
+          26.67,
+          16.0
+        ],
+        "2021": [
+          94.67,
+          65.33,
+          46.67,
+          33.33,
+          17.33
+        ],
+        "2022": [
+          89.33,
+          53.33,
+          44.0,
+          34.67,
+          8.0
+        ]
+      }
+    }
+  }
+}

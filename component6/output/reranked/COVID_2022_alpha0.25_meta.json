@@ -1,0 +1,20 @@
+{
+  "domain": "COVID",
+  "cutoff": 2022,
+  "alpha": 0.25,
+  "fusion_mode": "score",
+  "citation_path": "Semantic Scholar API (citation-weighted)",
+  "vel_window": [
+    2020,
+    2022
+  ],
+  "legacy": false,
+  "p95": 133.5,
+  "n_pairs_in": 500,
+  "n_pairs_out": 336,
+  "n_diversity_dropped": 164,
+  "n_missing_velocity": 0,
+  "source_gap_path": "/Users/anjan/Desktop/sdp/component5/output/gaps/COVID_2022_alpha0.25.json",
+  "generated_at": "2026-11-27T15:34:03",
+  "seconds": 0.004
+}

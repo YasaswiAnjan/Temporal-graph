@@ -1,0 +1,218 @@
+[
+  {
+    "domain": "NLP",
+    "cutoff": 2021,
+    "year": 2018,
+    "nodes": 3508,
+    "edges": 6008,
+    "build_time_s": 0.042,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2021,
+    "year": 2019,
+    "nodes": 6415,
+    "edges": 12240,
+    "build_time_s": 0.097,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2021,
+    "year": 2020,
+    "nodes": 9277,
+    "edges": 18606,
+    "build_time_s": 0.121,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2021,
+    "year": 2021,
+    "nodes": 12028,
+    "edges": 25063,
+    "build_time_s": 0.187,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2022,
+    "year": 2018,
+    "nodes": 3511,
+    "edges": 6011,
+    "build_time_s": 0.078,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2022,
+    "year": 2019,
+    "nodes": 6415,
+    "edges": 12246,
+    "build_time_s": 0.278,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2022,
+    "year": 2020,
+    "nodes": 9276,
+    "edges": 18615,
+    "build_time_s": 0.175,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2022,
+    "year": 2021,
+    "nodes": 12026,
+    "edges": 25074,
+    "build_time_s": 0.276,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2022,
+    "year": 2022,
+    "nodes": 14801,
+    "edges": 31654,
+    "build_time_s": 0.247,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2023,
+    "year": 2018,
+    "nodes": 3507,
+    "edges": 6016,
+    "build_time_s": 0.058,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2023,
+    "year": 2019,
+    "nodes": 6412,
+    "edges": 12256,
+    "build_time_s": 0.096,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2023,
+    "year": 2020,
+    "nodes": 9267,
+    "edges": 18633,
+    "build_time_s": 0.254,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2023,
+    "year": 2021,
+    "nodes": 12015,
+    "edges": 25082,
+    "build_time_s": 0.189,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2023,
+    "year": 2022,
+    "nodes": 14785,
+    "edges": 31667,
+    "build_time_s": 0.31,
+    "status": "built"
+  },
+  {
+    "domain": "NLP",
+    "cutoff": 2023,
+    "year": 2023,
+    "nodes": 17579,
+    "edges": 38670,
+    "build_time_s": 0.366,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2020,
+    "year": 2019,
+    "nodes": 1350,
+    "edges": 1820,
+    "build_time_s": 0.014,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2020,
+    "year": 2020,
+    "nodes": 2285,
+    "edges": 3559,
+    "build_time_s": 0.026,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2021,
+    "year": 2019,
+    "nodes": 1354,
+    "edges": 1819,
+    "build_time_s": 0.014,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2021,
+    "year": 2020,
+    "nodes": 2289,
+    "edges": 3559,
+    "build_time_s": 0.027,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2021,
+    "year": 2021,
+    "nodes": 3215,
+    "edges": 5401,
+    "build_time_s": 0.267,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2022,
+    "year": 2019,
+    "nodes": 1353,
+    "edges": 1819,
+    "build_time_s": 0.014,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2022,
+    "year": 2020,
+    "nodes": 2284,
+    "edges": 3559,
+    "build_time_s": 0.026,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2022,
+    "year": 2021,
+    "nodes": 3211,
+    "edges": 5409,
+    "build_time_s": 0.036,
+    "status": "built"
+  },
+  {
+    "domain": "COVID",
+    "cutoff": 2022,
+    "year": 2022,
+    "nodes": 4235,
+    "edges": 7888,
+    "build_time_s": 0.051,
+    "status": "built"
+  }
+]

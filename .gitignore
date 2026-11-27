@@ -1,0 +1,57 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Secrets — never commit credentials
+.env
+.env.*
+*.pem
+*.key
+.s2_api_key
+*s2_api_key*
+
+# Model checkpoints and binary embeddings
+checkpoints/
+*.pt
+*.safetensors
+*.bin
+*.npy
+*.gpickle
+
+# Nested / vendored git repositories
+**/.git/
+
+# Generated corpora, extraction bundles, and handoff archives
+*.zip
+data_collection/data/
+preprocessing/output*/
+c2_full_bundle/
+HANDOFF_TO_FRIEND/
+
+# Regenerated pipeline outputs (code, reports, and final summaries are tracked)
+component2_entity_relation_extraction/output/
+component2_entity_relation_extraction/logs/
+component4/output/graphs/
+component4/output/graph_data*
+component5/output/embeddings/
+component5/output/slices/
+component5/output/gaps/
+component6/output/citations/
+component6/output/reranked_legacy/
+component6/output/*_legacy*
+dashboard/exports/
+
+# Logged planning smoke-run artifacts
+.planning/**/staging_smoke/
+
+# Logs
+*.log
