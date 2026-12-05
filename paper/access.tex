@@ -1,0 +1,754 @@
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}    
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\graphicspath{{images/}}  
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% ---- colours and styles shared by the TikZ figures ----
+\definecolor{cData}{HTML}{4C78A8}
+\definecolor{cExtract}{HTML}{F58518}
+\definecolor{cGraph}{HTML}{54A24B}
+\definecolor{cEmbed}{HTML}{B279A2}
+\definecolor{cRank}{HTML}{E45756}
+\definecolor{cEval}{HTML}{72B7B2}
+\tikzset{
+  stage/.style={draw=#1!70!black, fill=#1!15, rounded corners=3pt, thick,
+    minimum width=2.9cm, minimum height=1.35cm, align=center, font=\scriptsize},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!65},
+  tag/.style={circle, fill=#1!80!black, text=white, font=\bfseries\scriptsize, inner sep=1.5pt},
+  meth/.style={font=\tiny\itshape, text=black!70, align=center}
+}
+
+
+\begin{document}
+\title{Ranking Candidate Research Gaps in Scientific Literature via Dual-Channel Temporal Knowledge Graphs}
+\author{
+\uppercase{Bhanu Chander Balusa}\authorrefmark{},
+\uppercase{Arshia Shaik}\authorrefmark{},
+\uppercase{Sree Yasaswi Anjan Ch}\authorrefmark{},
+\uppercase{Vasu Dhaniyala}\authorrefmark{},
+\uppercase{Ratna Chowdary N}\authorrefmark{}
+}
+\address[]{School of Computer Science and Engineering,
+VIT-AP University, Amaravati, Andhra Pradesh, India}
+
+\markboth
+{Balusa \headeretal: Ranking Candidate Research Gaps via Dual-Channel Temporal Knowledge Graphs}
+{Balusa \headeretal: Ranking Candidate Research Gaps via Dual-Channel Temporal Knowledge Graphs}
+
+\corresp{Corresponding author: Bhanu Chander Balusa (e-mail: bhanuchander.b@vitap.ac.in).}
+
+% DOI is assigned by IEEE at production; the class requires the field to exist.
+\doi{}
+
+\begin{abstract}
+Scientific literature is growing too quickly for any one researcher to track by hand. Existing discovery tools show which papers cite one another, but they cannot identify concept pairs that have never been studied together, and they cannot say which of those missing connections are becoming urgent. This paper presents an end-to-end temporal pipeline that builds cumulative yearly knowledge graphs from paper titles and abstracts and ranks candidate concept pairs that have no direct typed relation. A SciBERT model fine-tuned on SciERC extracts typed entities and relations, and canonicalization is rebuilt separately for every cutoff year so that no mention, surface form, or relation from a later year enters an earlier gap list. Each yearly graph carries two embedding channels: Node2Vec with orthogonal Procrustes alignment for structure, and SPECTER over the entity's most frequent surface form and its type for meaning. The channels are combined at the score level, $\text{gap\_score}(u,v,t)=\alpha\cos(\mathbf{s}_u(t),\mathbf{s}_v(t))+(1-\alpha)\cos(\mathbf{e}_u,\mathbf{e}_v)$, with $\alpha$ swept over five values; the structural channel is no longer zero-padded into the semantic space. Candidate pairs are retrieved with an exact FAISS inner-product index, filtered for existing edges and near duplicates, and re-ranked by a cutoff-local citation velocity signal built from Semantic Scholar counts (1,806 of 2,800 NLP and 931 of 1,194 COVID-19 papers resolved) over a rolling window $W(c)=[c-2,c]$. Validation is retrospective and strictly defined: the primary metric counts a pair only when both canonical entities are extracted from the same post-cutoff paper, with a typed-relation diagnostic and the original token co-mention rule retained only as a secondary, comparable metric. On the enlarged corpus (2,800 NLP and 1,200 COVID-19 papers, 2018--2024), semantic-only ranking ($\alpha=0$) reaches strict hit rates of 2.7\%, 0.0\%, and 0.0\% at the 2021--2023 NLP cutoffs and 13.3\%, 13.3\%, and 14.7\% at the 2020--2022 COVID-19 cutoffs, against 0.0\% for structural-only at every cutoff and at most 4.0\% for any fused setting with $\alpha>0$, while the lenient token rule still reports 96.0\%, 92.0\%, and 90.7\% and 94.7\%, 94.7\%, and 89.3\%, which is exactly why it cannot be the headline. Cutoff-local velocity re-ranking reaches 4/75, 1/75, and 0/75 in NLP and 9/75, 7/75, and 3/75 in COVID-19, for a pooled 24/450 strict hits against 33/450 for semantic-only. The paper therefore demonstrates retrospective ranking of future co-extraction, not verified discovery of scientifically important gaps, and states the remaining limitations.
+\end{abstract}
+
+
+\begin{keywords}
+Knowledge graphs, literature-based discovery, natural language processing, research gap detection, scientific literature mining, semantic embedding
+\end{keywords}
+
+\titlepgskip=-15pt
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+
+More research is published each year than any one person can read. Over 200 million papers are indexed on Semantic Scholar~\cite{kinney2023semantic}, and the pace keeps rising in almost every field. For a researcher, knowing what exists in a field is no longer enough. The harder question is what is missing, and which of the missing pieces matter most right now.
+
+Many tools now help researchers find their way through this volume. They do well at what they were built for: surfacing related work, drawing citation networks, and ranking papers by relevance or influence. They share one limitation, though. Their unit of analysis is the paper. They show which papers cite, resemble, or relate to which other papers, and none of them treats the concept as the unit. Two research concepts can each appear in thousands of papers and still never be studied together. A citation graph cannot reveal that, because a missing connection leaves no signal in it.
+
+Three failures motivate this work. First, current tools give a citation-only view. They do not model the concept-to-concept relationships found inside papers, so the question of which ideas have never been formally connected stays invisible to them by design. Second, current tools work on a static snapshot. Most citation-based tools analyze the literature at a single point in time and do not model how the space of gaps changes year over year. A gap that opened eighteen months ago and one that has sat dormant for five years look the same in a single snapshot, even though they are very different research opportunities. Third, current tools have no sense of impact. When a tool does surface several candidate directions, nothing ranks them in a principled way, so a gap between two stagnant, rarely mentioned concepts is treated the same as a gap between two concepts whose research activity is growing fast, even though the latter is a much more urgent opportunity.
+
+A research gap is a difference between what a body of literature establishes and what a researcher would need in order to act. Three broad categories are usually distinguished~\cite{patil2026automated}. Knowledge voids are missing or unstudied elements: concepts that exist but have never been connected, questions that have never been asked, or populations for which no evidence exists. Knowledge discrepancies are conflicts, where two credible bodies of work reach different conclusions about the same relationship. Methodological limitations are deficiencies in how a question has been studied, such as designs that cannot support the claims they report or samples too narrow to generalise. The categories are not mutually exclusive, and a single literature can contain several at once. This paper targets one of them. It addresses relational knowledge voids, defined here as pairs of concepts that are each already attested in the cumulative knowledge graph but have no direct typed relation between them, and it treats conflicting-evidence discrepancies and methodological-inadequacy gaps as out of scope. The distinction matters for evaluation, because only a knowledge void can be expressed as an unconnected entity pair, which is the only object a graph-based ranker can enumerate and score.
+
+The tools described above are commercial, consumer-facing discovery platforms. A smaller and more closely related body of academic work has explored temporal and structural approaches to gap detection~\cite{choudhury2019miningtemporalevolutionknowledge, jung2022generalizability, sybrandt2020agatha, ghosh2026researchrag}, and we discuss it in the related work section. That work shows automated, structurally grounded gap detection is an active and viable area of study, and our work is positioned relative to it, not against an absence of prior work.
+
+We propose a temporal pipeline that builds yearly knowledge graphs from scientific papers, ranks candidate research gaps between concepts with no direct link, and reorders them by research momentum. The pipeline has eight stages, S1 to S8, and Fig.~\ref{fig:architecture} shows how they connect. Each subsection of Section~\ref{sec:methodology} covers one stage and carries its name, so the text and the diagram can be read side by side.
+
+Papers (S1) are collected year by year from Association for Computational Linguistics (ACL) Anthology~\cite{radev-etal-2009-acl}, the Semantic Scholar application programming interface (API)~\cite{kinney2023semantic}, and arXiv for the natural language processing (NLP) domain, and from the coronavirus disease 2019 (COVID-19) Open Research Dataset (CORD-19)~\cite{wang2020cord}, PubMed~\cite{wheeler2007database}, Europe PMC~\cite{europe2015europe}, OpenAlex~\cite{priem2022openalex}, and the Semantic Scholar API~\cite{kinney2023semantic} for a computer science (CS)-adjacent subset of COVID-19 research. A Bidirectional Encoder Representations from Transformers (BERT) model pretrained on scientific text (SciBERT)~\cite{beltagy2019scibert} fine-tuned on the Scientific Information Extraction Corpus (SciERC)~\cite{luan2018multi} extracts research concepts and relationships from each title and abstract (S2). We chose it after comparing it with a spaCy baseline~\cite{honnibal2020spacy} and two other transformer backbones, RoBERTa~\cite{liu2019roberta} and PubMedBERT~\cite{gu2021domain}. Extracted mentions are canonicalized within each domain by fuzzy string matching, constrained so that entities of different types are never merged (S3). The canonical entities are assembled into one directed knowledge graph per year with NetworkX~\cite{hagberg2008exploring}, and each yearly graph is cumulative, holding every edge seen up to that year (S4). Two embedding channels are then trained on each yearly graph (S5). Node2Vec~\cite{grover2016node2vec} places concepts by their position in the graph, and Procrustes alignment~\cite{schonemann1966generalized,hamilton2016diachronic} keeps it comparable across consecutive years. Document-level Representation Learning using Citation-informed Transformers (SPECTER)~\cite{cohan2020specter} places concepts by the meaning of their names. The two channels are fused at the score level with a single weight, and candidate pairs with no direct edge are ranked through an exact inner-product shortlist~\cite{johnson2019billion, douze2024faiss} library (S6). A velocity re-ranker then reorders the resulting gaps by the yearly change in citation-weighted entity mentions (S7), and a retrospective protocol checks the final list against later papers (S8).
+
+This work makes four contributions. First, an end-to-end pipeline that turns paper titles and abstracts into yearly cumulative knowledge graphs in two domains, with a backbone comparison for typed entity and relation extraction. Second, a dual-channel gap ranking that combines a Node2Vec structural channel and a SPECTER semantic channel at the score level rather than by zero-padding two vectors that share no coordinate basis, together with a sweep of the fusion weight and a separate trajectory ablation. Third, a velocity re-ranking stage that reorders gaps by the yearly change in citation-weighted entity mentions over a window that ends at the cutoff year, so that no post-cutoff information enters the ranking, and that falls back to mention counts when citation coverage is incomplete. Fourth, a retrospective validation protocol in which gaps ranked from data up to a cutoff year are checked against papers published afterwards, using strict co-extraction as the primary metric, a typed-relation diagnostic, a token-overlap baseline, and Wilson intervals with paired McNemar tests. We apply it to NLP and to a CS-adjacent subset of COVID-19 literature at six matching cutoffs, and compare against a random baseline, a co-occurrence baseline, a token-overlap baseline, a temporal link-prediction baseline, and embedding-only and structural-only settings. We are not the first to attempt temporal, graph-based gap detection, since related systems already exist in biomedical literature-based discovery~\cite{sybrandt2020agatha}. Nor do we claim that fusion beats a single channel. The sweep in Section~\ref{sec:ablation} shows that under our evaluation it does not. What we contribute is the pipeline, the comparison of the two channels, and a clear account of which channel carries the signal.
+
+Three scoping decisions should be stated up front. Data collection stops at 2024, because the corpus was frozen in 2025 and papers from that year would cover only part of it; extending the corpus is left as future work. The COVID-19 domain is restricted to a CS-adjacent subset, covering misinformation detection, contact tracing, symptom checker chatbots, epidemiological modeling, health informatics, NLP for COVID, and social media analysis. We left out the full virology and clinical literature so that the data stay compatible with the CS-oriented entity schema used throughout extraction. Finally, the velocity signal is computed from yearly citation counts resolved through the Semantic Scholar batch API (1,806 of 2,800 NLP and 931 of 1,194 COVID-19 papers) over a window that ends at the cutoff year, not from a fixed 2022--2024 window, as explained in Appendix~\ref{app:velocity}; a paper whose citations cannot be resolved contributes zero, and that coverage is reported beside every velocity number.
+
+The rest of the paper is organized as follows. Section~\ref{sec:relatedwork} reviews related work. Section~\ref{sec:methodology} describes the datasets, the timeframe, the eight pipeline stages, and the retrospective validation protocol, and contains no results. Section~\ref{sec:setup} gives the experimental setup. Section~\ref{sec:results} presents all results: extraction quality, graph statistics, retrospective hit rates, the velocity re-ranker, and limitations. Section~\ref{sec:ablation} reports the ablation study on the fusion weight, and Section~\ref{sec:conclusion} concludes. Appendix~\ref{app:velocity} defines the velocity score in full.
+
+\section{Related Work}
+\label{sec:relatedwork}
+
+Table~\ref{tab:relatedwork} summarizes the approaches discussed in this section alongside ours. Earlier efforts to automate research gap or research connection discovery fall into two groups. The first is consumer-facing citation and recommendation platforms, which mostly work at the paper level and not the concept level. The second is a smaller body of academic systems that build explicit graph structures over extracted concepts and reason about how those concepts evolve or stay unconnected over time. This section covers the second group, since it is the one most comparable to our work.
+\begin{table*}[!t]
+\caption{Summary of related work.}
+\label{tab:relatedwork}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{0.17\textwidth}p{0.11\textwidth}p{0.19\textwidth}p{0.24\textwidth}p{0.22\textwidth}}
+\toprule
+\textbf{Title} & \textbf{Authors} & \textbf{Dataset / Tools} & \textbf{Key Finding} & \textbf{Limitation} \\
+\midrule
+AGATHA: Automatic graph-mining and transformer-based hypothesis generation approach
+& Sybrandt et al.~\cite{sybrandt2020agatha}
+& MEDLINE; joint graph and text embedding; transformer ranking
+& Predicts plausible future research connections; validated with a temporal holdout
+& Biomedical only; single joint embedding space; no velocity signal \\
+\addlinespace
+Mining temporal evolution of knowledge graph and genealogical features for literature-based discovery prediction
+& Choudhury et al.~\cite{choudhury2019miningtemporalevolutionknowledge}
+& Obesity and sleep apnea literature; handcrafted temporal, network and citation features; LSTM~\cite{hochreiter1997long}
+& Dynamic supervised link prediction of future keyword associations
+& Relies on hand-engineered features rather than learned embeddings \\
+\addlinespace
+Analyzing the generalizability of the network-based topic emergence identification method
+& Jung and Segev~\cite{jung2022generalizability}
+& Twenty topic networks from Microsoft Academic Graph; structural network features
+& Accuracy and F1 above 0.91 for topic emergence across the networks
+& Classifies already connected topics; does not surface disconnected concept pairs; no embedding fusion \\
+\addlinespace
+ResearchRAG: A knowledge-graph-enhanced hybrid multi-agent RAG framework
+& Ghosh~\cite{ghosh2026researchrag}
+& Text REtrieval Conference COVID (TREC-COVID)~\cite{voorhees2021trec} and the SCIDOCS scientific document benchmark; 2,500 custom gap queries; Best Matching 25 (BM25)~\cite{robertson2009probabilistic}, dense retrieval, graph attention
+& Precision at 10 (Precision@10) of 0.831, mean reciprocal rank (MRR) of 0.774, BERTScore~\cite{zhang2019bertscore} F1 of 0.871
+& Produces gap synthesis, not a ranked concept pair list; no retrospective future publication test \\
+\addlinespace
+Dynamic knowledge graph-based research gap discovery: A graph-theoretic alternative to RAG-based synthesis
+& Kandasamy and Dachepally~\cite{kandasamy2026dynamic}
+& Medical image segmentation pilot; Louvain orphan clusters, temporal decay, TransE
+& Graph-theoretic orphan-cluster gap discovery with temporal decay
+& Purely structural; no semantic channel or citation velocity; tiny pilot corpus \\
+\addlinespace
+\bottomrule
+\end{tabular}
+\end{table*}
+AGATHA~\cite{sybrandt2020agatha} is the closest prior system in spirit. It mines a large biomedical literature graph built from MEDLINE and combines semantic graph embedding with a transformer-based ranking stage to predict plausible future research connections. It is validated with a temporal holdout protocol that is conceptually similar to ours. It differs from our work in three ways. It is limited to biomedical literature, it produces a single joint embedding space instead of separately trained structural and semantic channels fused afterward, and its ranking stage has no velocity signal.
+
+Choudhury \textit{et al.}~\cite{choudhury2019miningtemporalevolutionknowledge} predict future keyword associations in the obesity and sleep apnea literature. They feed handcrafted temporal and network features, genealogical community structure, and citation features into a long short-term memory (LSTM)~\cite{hochreiter1997long} classifier for dynamic supervised link prediction. Our main departure from them is that we use learned embeddings in place of hand-engineered temporal features.
+
+Jung and Segev~\cite{jung2022generalizability} frame the problem differently. They classify topic emergence directly from structural network features across twenty topic networks drawn from Microsoft Academic Graph, and report accuracy and F1 above 0.91 across the networks evaluated. Their system predicts which already connected topics are emerging, not which disconnected concept pairs are candidate gaps. That makes it closer to a topic trend classifier than to a gap discovery system, and it uses no embedding fusion based gap score like ours.
+
+Ghosh~\cite{ghosh2026researchrag} proposes ResearchRAG, which combines an academic knowledge graph with BM25~\cite{robertson2009probabilistic} and dense retrieval, a graph attention network based gap scoring stage, and citation aware self correction. It is evaluated on TREC-COVID~\cite{voorhees2021trec} and SCIDOCS with 2,500 custom gap queries and reports Precision@10 of 0.831, MRR of 0.774, and BERTScore~\cite{zhang2019bertscore} F1 of 0.871. The system is built around retrieval-augmented generation (RAG) and produces an adaptive gap synthesis, not a ranked list of concept pairs. Its two public evaluation substrates, the Text REtrieval Conference COVID (TREC-COVID) benchmark and the SCIDOCS scientific-document benchmark, its BM25 lexical retriever, and its BERTScore evaluator are cited in Table~\ref{tab:relatedwork} as the external substrates of that system, not as components of ours. In the configuration described, it does not report a retrospective future publication test.
+
+Kandasamy and Dachepally~\cite{kandasamy2026dynamic} propose a purely graph-theoretic alternative, identifying Louvain orphan clusters in a dynamic knowledge graph and scoring them with temporal decay and TransE embeddings, without a semantic channel or a citation-velocity signal. Their evaluation is an eight-paper medical-image-segmentation pilot, so it demonstrates inspectable structural justification at pilot scale rather than ranking quality under a retrospective holdout, which is the protocol used here.
+
+A separate and largely non-overlapping strand uses large language models and retrieval-augmented generation to synthesize gap statements from retrieved literature. These systems are strongest where the deliverable is prose: a short argument for what the field should study next. They are not comparable to the present study on ranking quality, because their output is a narrative rather than an enumerated, scored list of concept pairs with a stable identifier per pair. The two paradigms are complementary at different points in the discovery workflow, synthesis for hypothesis formulation and ranked enumeration for retrospective measurement, and this paper evaluates only the latter. A recent synergistic GNN-LLM framework likewise uses a temporal graph network to generate candidates and LLM modules to re-rank and explain them~\cite{wang2025gnnllm}, so its deliverable is again interpreted insight rather than a retrospectively scored pair list. We therefore do not re-implement an LLM-based synthesizer as a baseline; doing so would add a comparator without a shared cutoff protocol.
+
+A broader and largely separate line of work treats temporal knowledge graph embedding as a representation learning problem in its own right. Multi-aspect models that use temporal, entity, and predicate information~\cite{xie2023temporal} improve temporal link prediction on benchmarks such as the Integrated Crisis Early Warning System datasets (ICEWS14 and ICEWS18), the Global Database of Events, Language, and Tone (GDELT), WIKI, and Yet Another Great Ontology (YAGO), and the surveys by Zhang et al.~\cite{zhang2024survey} and Wang et al.~\cite{wang2023survey} organize the resulting model families and their uses in temporal representation and completion tasks. These works target temporal knowledge graph completion on generic benchmark graphs, not scientific research gap detection or emerging concept pair discovery, and their evaluation protocols are not built around retrospective validation against future scientific publication. We include them because our pipeline also embeds a knowledge graph at successive points in time, although it uses Node2Vec on cumulative yearly graphs and not a dedicated temporal knowledge graph embedding model. Those models target dense, fixed-vocabulary event quadruples with fact-validity timestamps, whereas our yearly slices add roughly 2,748--2,905 new NLP and 927--1,024 new COVID-19 nodes per year (Section~\ref{sec:results}) to an expanding concept vocabulary without per-fact expiration intervals, which is why we use Node2Vec trained per cutoff view with Procrustes alignment between consecutive years.
+
+Against this body of work, our pipeline differs in three ways. It trains a structural embedding and a semantic embedding separately and then fuses them, instead of learning one joint space. It adds a velocity re-ranking stage after gap scoring. And it validates the ranking retrospectively in two distinct domains (NLP and CS-adjacent COVID-19), not only on traditional clinical literature graphs. We do not claim that the fused ranking beats either channel alone, and the results in Section~\ref{sec:ablation} show that it does not.
+
+
+\section{Methodology}
+\label{sec:methodology}
+
+This section describes the datasets, the timeframe, and the full processing pipeline built on them. It reports no results. Every number produced by running the pipeline appears in Sections~\ref{sec:setup}, \ref{sec:results} and \ref{sec:ablation}.
+
+Fig.~\ref{fig:architecture} shows the overall architecture. Scientific literature passes through eight numbered stages, S1 to S8. Each subsection below begins by naming its stage, the box it matches in the figure, and the method it uses, so every step in the text maps to one element of the diagram.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.9cm]
+  % row 1
+  \node[stage=cData] (s1) {Paper collection\\and quality scoring};
+  \node[stage=cExtract, right=of s1] (s2) {Entity and relation\\extraction};
+  \node[stage=cExtract, right=of s2] (s3) {Entity\\canonicalization};
+  \node[stage=cGraph, right=of s3] (s4) {Yearly cumulative\\knowledge graph};
+  % row 2
+  \node[stage=cEmbed, below=1.35cm of s4] (s5) {Dual-channel\\embedding and fusion};
+  \node[stage=cRank, left=of s5] (s6) {Gap scoring\\and ranking};
+  \node[stage=cRank, left=of s6] (s7) {Velocity\\re-ranking};
+  \node[stage=cEval, left=of s7] (s8) {Retrospective\\validation};
+  % flow
+  \draw[flow] (s1) -- (s2); \draw[flow] (s2) -- (s3); \draw[flow] (s3) -- (s4);
+  \draw[flow] (s4) -- (s5); \draw[flow] (s5) -- (s6); \draw[flow] (s6) -- (s7);
+  \draw[flow] (s7) -- (s8);
+  % tags
+  \foreach \n/\c in {1/cData,2/cExtract,3/cExtract,4/cGraph,5/cEmbed,6/cRank,7/cRank,8/cEval}
+    \node[tag=\c] at ($(s\n.north west)+(0.12,-0.12)$) {S\n};
+  % methods under or above each box
+  \node[meth, above=1pt of s1] {ACL Anthology, arXiv, CORD-19,\\Semantic Scholar, RapidFuzz};
+  \node[meth, above=1pt of s2] {SciBERT fine-tuned on SciERC};
+  \node[meth, above=1pt of s3] {RapidFuzz token sort, $\tau=0.85$};
+  \node[meth, above=1pt of s4] {NetworkX, cumulative $G_D(t)$};
+  \node[meth, below=1pt of s5] {Node2Vec + Procrustes\\SPECTER, weight $\alpha$};
+  \node[meth, below=1pt of s6] {FAISS inner product\\$\mathrm{gap\_score}$};
+  \node[meth, below=1pt of s7] {citation velocity\\(Appendix~\ref{app:velocity})};
+  \node[meth, below=1pt of s8] {cutoff split, strict hit check,\\baselines and Wilson CIs};
+  % input / output
+  \node[left=0.5cm of s1, font=\scriptsize\bfseries, align=center] (in) {Titles and\\abstracts\\NLP 2018--2024\\COVID-19 2019--2024};
+  \draw[flow] (in) -- (s1);
+  \node[left=0.5cm of s8, font=\scriptsize\bfseries, align=center] (out) {Ranked\\research gaps};
+  \draw[flow] (s8) -- (out);
+\end{tikzpicture}
+\caption{Architecture of the proposed temporal research-gap detection pipeline. Stages S1 to S8 match the subsections of Section~\ref{sec:methodology}. Colours group the pipeline into data, extraction, graph, embedding, ranking and evaluation blocks, and the italic text under each box names the method used.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{S1: Datasets, Corpus Construction and Timeframe}
+\label{sec:datasets}
+
+This subsection covers stage S1, paper collection and quality scoring, in Fig.~\ref{fig:architecture}. To test cross-domain generalizability we use two domains: NLP and a CS-adjacent subset of COVID-19 research. They differ in publication volume, citation density, and terminological maturity, yet both fit a CS-oriented entity schema.
+
+The NLP corpus spans 2018 through 2024 and is built from ACL Anthology~\cite{radev-etal-2009-acl} records, with arXiv CS.CL preprints and Semantic Scholar enrichment~\cite{kinney2023semantic, ammar2018construction} used in harvesting. We sample it down to a balanced 2,800-paper corpus, 400 papers per year, which keeps year over year comparisons fair and limits the cost of downstream extraction. Because sampling ranks by the composite quality score, the final NLP sample is 100\% ACL Anthology: the arXiv CS.CL records in the raw pool exist but score below main-conference papers and do not enter the sample. The enlarged corpus is a strict superset of the submitted 1,400-paper sample, with all 1,400 normalized titles retained at the same seed.
+
+The COVID-19 corpus spans 2019 through 2024 and is built from CORD-19~\cite{wang2020cord}, PubMed~\cite{wheeler2007database}, Europe PMC~\cite{europe2015europe}, OpenAlex~\cite{priem2022openalex}, and the Semantic Scholar API. Several sources are needed because CORD-19 was frozen in mid 2022 and cannot supply later years by itself. The corpus is sampled to 1,200 papers, 200 per year, with a target of 29 papers per CS-adjacent subtopic per year across the same seven topics. That quota is not fully met: contact tracing and symptom-checker chatbots are thin in the source pool, so those cells fall back to the highest-quality available papers and the final sample is uneven across subtopics, with health informatics and NLP for COVID dominating. Reporting the realised subtopic distribution matters more than asserting balance, because an uneven sample changes the concept vocabulary available in each year. In the realised sample contact tracing contributes 2 papers and symptom-checker chatbots 3 papers in total over 2019--2024, against 281 for NLP for COVID and 221 for health informatics, and all 1,200 sampled papers come from OpenAlex (1,123) and the Semantic Scholar CS API (77).
+
+Both corpora go through the same quality scoring and deduplication. Each candidate paper gets a composite quality score from zero to sixty in NLP and zero to fifty-five in COVID-19, combining venue tier, whether the author list is populated, title quality, and abstract richness. Candidates are deduplicated by fuzzy title matching with a RapidFuzz~\cite{bachmann2021rapidfuzz} similarity threshold of 0.85. A fixed random seed of 42 is used throughout sampling so the corpus can be reproduced.
+
+\vspace{4pt}\noindent\textbf{Timeframe.} Fig.~\ref{fig:timeline} shows how the years fit together. Each domain is cut into one cumulative slice per year (S4). For each cutoff year, the slices up to and including that year form the pre-cutoff period, from which the gap list is generated. The years after it form the holdout period, used only for checking (S8). The cutoff years are 2021, 2022 and 2023 for NLP and 2020, 2021 and 2022 for COVID-19. The velocity window is not fixed across cutoffs: for a cutoff year $c$ it is the three-year window $W(c)=[c-2,c]$, so the 2021 NLP cutoff uses 2019--2021 and the 2023 NLP cutoff uses 2021--2023. The window ends at the cutoff and contains no paper published after it (S7).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1.55cm, y=1cm, font=\scriptsize]
+  % ---------- NLP row ----------
+  \node[anchor=east, font=\footnotesize\bfseries] at (-0.55,0.2) {NLP};
+  \foreach \i/\y in {0/2018,1/2019,2/2020,3/2021,4/2022,5/2023,6/2024}{
+    \node[draw=cGraph!70!black, fill=cGraph!15, rounded corners=2pt, minimum width=1.25cm,
+          minimum height={0.45cm+0.07cm*\i}, anchor=south] (n\i) at (\i,-0.4) {$G(\y)$};
+  }
+  \foreach \i/\j in {0/1,1/2,2/3,3/4,4/5,5/6}
+    \draw[flow] (n\i.east) -- node[above, font=\tiny] {$\subseteq$} (n\j.west);
+  % cutoffs
+  \foreach \c in {3,4,5}{
+    \draw[dashed, cRank!80!black, thick] (\c+0.5,-0.55) -- (\c+0.5,1.25);
+  }
+  \node[cRank!80!black, font=\tiny] at (3.5,1.45) {cutoffs 2021 / 22 / 23};
+  % holdout for 2021 cutoff
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (3.55,-0.7) -- (6.45,-0.7)
+     node[midway, below=4pt, font=\tiny] {holdout for cutoff 2021 (2022--2024)};
+  % ---------- COVID row ----------
+  \begin{scope}[yshift=-3.3cm]
+  \node[anchor=east, font=\footnotesize\bfseries] at (-0.55,0.2) {COVID-19};
+  \foreach \i/\y in {1/2019,2/2020,3/2021,4/2022,5/2023,6/2024}{
+    \node[draw=cGraph!70!black, fill=cGraph!15, rounded corners=2pt, minimum width=1.25cm,
+          minimum height={0.45cm+0.07cm*\i}, anchor=south] (c\i) at (\i,-0.4) {$G(\y)$};
+  }
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6}
+    \draw[flow] (c\i.east) -- node[above, font=\tiny] {$\subseteq$} (c\j.west);
+  \foreach \c in {2,3,4}{
+    \draw[dashed, cRank!80!black, thick] (\c+0.5,-0.55) -- (\c+0.5,1.25);
+  }
+  \node[cRank!80!black, font=\tiny] at (2.5,1.45) {cutoffs 2020 / 21 / 22};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (2.55,-0.7) -- (6.45,-0.7)
+     node[midway, below=4pt, font=\tiny] {holdout for cutoff 2020 (2021--2024)};
+  \end{scope}
+  % ---------- velocity window ----------
+  \begin{scope}[yshift=-5.6cm]
+  \fill[cExtract!25] (1.9,0) rectangle (4.1,0.45);
+  \node[font=\tiny] at (3,0.22) {velocity window W(c) = [c-2, c], ending at the cutoff (shown for c = 2022)};
+  \end{scope}
+  % year axis
+  \draw[-{Stealth}, thick] (-0.5,-5.9) -- (6.8,-5.9) node[right] {year};
+  \foreach \i/\y in {0/2018,1/2019,2/2020,3/2021,4/2022,5/2023,6/2024}
+    \draw (\i,-5.85) -- (\i,-5.95) node[below, font=\tiny] {\y};
+\end{tikzpicture}
+\caption{Timeframe of the study and how the yearly slices come together. Each slice $G(t)$ contains every edge seen up to year $t$, so the box for year $t$ grows to contain the previous one. Dashed lines mark the cutoff years. The gap list at a cutoff is built from the slices on its left and checked against papers on its right. The shaded bar shows one cutoff-local velocity window W(c) = [c-2, c]; the window moves with the cutoff and ends at the cutoff year.}
+\label{fig:timeline}
+\end{figure*}
+
+\vspace{4pt}\noindent\textbf{Quality score.} Each candidate paper $p$ receives a composite quality score
+\begin{equation}
+\begin{aligned}
+Q(p)
+&= q_{\text{venue}}(p) + q_{\text{authors}}(p)
+ + q_{\text{title}}(p) \\
+&\quad + q_{\text{venue\_exp}}(p)
+ + q_{\text{abstract}}(p) + q_{\text{id}}(p),
+\end{aligned}
+\label{eq:quality}
+\end{equation}
+where each term is a non-negative integer. For the NLP domain, the venue tier term $q_{\text{venue}}(p)$ is 35 for main conferences (ACL, Empirical Methods in Natural Language Processing (EMNLP), North American Chapter of the ACL (NAACL), Transactions of the ACL (TACL)), 20 for the Findings track, 15 for other refereed venues (International Conference on Computational Linguistics (COLING), Conference on Computational Natural Language Learning (CoNLL), European Chapter of the ACL (EACL)), and 10 for workshops, arXiv, and other sources. The authors term $q_{\text{authors}}(p)$ is 5 when the author list is populated. The title term $q_{\text{title}}(p)$ is 5 when the title has more than five characters. The venue explicit term $q_{\text{venue\_exp}}(p)$ is 5 when the venue is present and not unknown. The abstract term $q_{\text{abstract}}(p)$ is 5 when the abstract has at least 80 words, 3 when it has at least 40, and 0 otherwise. The identifier term $q_{\text{id}}(p)$ is 5 when a digital object identifier (DOI), URL, anthology ID, or arXiv ID is present. The maximum NLP score is 60. The COVID-19 variant swaps the venue tier term for a source tier term, with values of 30 for PubMed~\cite{wheeler2007database}, Europe PMC~\cite{europe2015europe}, and CORD-19~\cite{wang2020cord} verified sources, 20 for OpenAlex~\cite{priem2022openalex} and Semantic Scholar indexed sources, and 10 for arXiv, bioRxiv~\cite{sever2019biorxiv}, and medRxiv preprints. It also replaces the venue explicit term with a journal explicit term, and its maximum is 55.
+
+\subsection{S2: Entity and Relation Extraction}
+\label{sec:extraction}
+
+This subsection covers stage S2 in Fig.~\ref{fig:architecture}, whose method is a SciBERT model fine-tuned on SciERC. Typed entities and relations are extracted from each paper's title and abstract. The pipeline does not parse full text anywhere. We fine-tune and compare three transformer backbones under the same protocol: SciBERT~\cite{beltagy2019scibert}, RoBERTa~\cite{liu2019roberta}, and PubMedBERT~\cite{gu2021domain}. All are trained on SciERC~\cite{luan2018multi} using a 500 abstract split of 350 training, 50 development, and 100 test examples. A rule based spaCy~\cite{honnibal2020spacy} pipeline runs alongside them as a baseline and is not fine-tuned. Named entity recognition uses a five class schema (Task, Method, Metric, Material, and Other), obtained by mapping SciERC's OtherScientificTerm and Generic categories into the Other class.
+
+Relation extraction is treated as a span pair classification problem. The input is a feature vector built by concatenating the sentence representation, the two candidate entity representations, and their elementwise product. The classifier predicts SciERC's seven relation types plus a no\_relation class. The seven types are then mapped down to four project level relation classes: USED\_FOR, METHOD\_APPLIED\_TO, METHOD\_EVALUATED\_BY, and ENTITY\_ASSOCIATED\_WITH\_ENTITY. Sentences are capped at twelve entities to limit the quadratic growth of candidate entity pairs. During training, negative pairs are sampled at twice the number of positive pairs in a sentence, with a minimum of six.
+
+\begin{table}[H]
+\caption{SciERC relation mapping to project relation classes.}
+\label{tab:sciercmap}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.38\columnwidth}p{0.56\columnwidth}@{}}
+\toprule
+\textbf{SciERC relation} & \textbf{Project class} \\
+\midrule
+Used-for & USED\_FOR \\
+Evaluate-for & METHOD\_EVALUATED\_BY \\
+Feature-of, Part-of, Hyponym-of, Compare, Conjunction & ENTITY\_\allowbreak ASSOCIATED\_\allowbreak WITH\_\allowbreak ENTITY \\
+no\_relation & discarded \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Used-for is refined at inference time by entity-type and cue-word rules to METHOD\_APPLIED\_TO or METHOD\_IMPROVES\_TASK where applicable, while the original SciERC relation type is preserved on every record.
+
+All backbones use the same settings, so the comparison is fair. Training runs for eight epochs with a learning rate of $3\times10^{-5}$ for entity recognition and $2\times10^{-5}$ for relation classification, an effective batch size of 16, and a maximum length of 256 tokens. The relation classifier uses Adam with decoupled weight decay (AdamW)~\cite{loshchilov2017decoupled} with linear decay and a warmup of ten percent of the steps. We keep the checkpoint with the best development score. No hyperparameter search was run.
+
+The downstream knowledge graph depends on typed relations and not on named entity recognition alone, so we select the backbone with a combined criterion rather than on a single number: a competitive entity F1 together with a substantial share of typed, non-generic relations on the two corpora. No backbone leads on both criteria on the current corpora. PubMedBERT has the highest entity F1 at 0.6007 and SciBERT is essentially tied at 0.6001, with RoBERTa at 0.5913, while RoBERTa gives the highest typed relation share in both domains (66.3\% in NLP and 45.6\% in COVID-19), followed by SciBERT (62.9\%, 39.9\%) and PubMedBERT (59.7\%, 34.7\%). This selects SciBERT as the production extractor on the combined criterion. The relation classifier was evaluated for SciBERT only, at F1 0.6757 on 3,248 test pairs in the current bundle (0.6890 in an earlier bundle), so we do not claim accuracy-based superiority over the other backbones and the backbone choice rests on a tied-best entity F1 plus a competitive typed relation share, not on relation F1 measured for all three. We keep the multi-backbone comparison as a check on that choice and not as the production extractor, and its numbers are reported in Section~\ref{sec:results}.
+
+\subsection{S3: Entity Canonicalization}
+\label{sec:canon}
+
+This subsection covers stage S3 in Fig.~\ref{fig:architecture}, whose method is RapidFuzz~\cite{bachmann2021rapidfuzz} token sort matching. The same concept often appears under different surface forms across papers and years, so a canonicalization step merges mentions into canonical entity nodes before the graph is built. A canonical entity $c$ in domain $D$ is the set of all extracted mentions judged to refer to the same underlying concept,
+\begin{equation}
+c = \{\, m_i \in D \mid \text{can}(m_i) = c \,\},
+\label{eq:canonical}
+\end{equation}
+where $\text{can}(m_i)$ is the canonical identifier assigned to mention $m_i$. Canonicalization uses the RapidFuzz~\cite{bachmann2021rapidfuzz} token sort ratio with a similarity threshold of 0.85,
+\begin{equation}
+\text{sim}_{\text{TS}}(s_1, s_2) \geq \tau, \quad \tau = 0.85,
+\label{eq:canon_threshold}
+\end{equation}
+where $\text{sim}_{\text{TS}}$ is the token sort ratio between two surface forms $s_1$ and $s_2$. Entities are never merged across different entity types, and the NLP and COVID-19 domains are kept isolated so no cross-domain merging can occur. The step also matches acronyms against their expanded forms. The number of surface forms and canonical nodes it produces is reported in Section~\ref{sec:results}.
+
+\subsection{S4: Temporal Knowledge Graph Construction}
+\label{sec:kg}
+
+This subsection covers stage S4 in Fig.~\ref{fig:architecture}, built with NetworkX. Canonicalized entities and their typed relations are assembled into a directed knowledge graph for each year~\cite{hagberg2008exploring}. The graph for year $t$ is cumulative: it contains every edge observed in any year up to and including $t$, as drawn in Fig.~\ref{fig:timeline}. Comparing across years is only meaningful if each snapshot builds on the structure from earlier years and does not treat each year in isolation. Both embedding channels, described in the next subsection, are trained on these cumulative graphs. The number of new nodes and edges added in a year is the difference between two consecutive slices. The graph also retains canonical entities that have no relation in that slice as isolated nodes; they are counted in the graph summary but excluded from Node2Vec fitting, because a node with no edges has no neighbourhood from which to learn a position.
+
+Formally, the cumulative directed knowledge graph for domain $D$ at year $t$ is
+\begin{equation}
+G_D(t) = \big(V_D(t),\, E_D(t)\big), \quad
+E_D(t) = \bigcup_{y=y_0}^{t} E_D(y),
+\label{eq:cumulative_graph}
+\end{equation}
+where $y_0$ is the first year of domain $D$, $V_D(t)$ is the set of canonical entities that participate in at least one relation with year $\leq t$, and $E_D(t)$ is the cumulative set of typed relation edges observed up to year $t$. The yearly increment in structural content is
+\begin{equation}
+\begin{aligned}
+\Delta V_D(t) &= |V_D(t)| - |V_D(t-1)|, \\
+\Delta E_D(t) &= |E_D(t)| - |E_D(t-1)|.
+\end{aligned}
+\label{eq:graph_delta}
+\end{equation}
+
+\subsection{S5: Dual-Channel Embedding}
+\label{sec:embedding}
+
+This subsection covers stage S5 in Fig.~\ref{fig:architecture}. Its methods are Node2Vec with Procrustes alignment for the structural channel and SPECTER for the semantic channel, joined by a fusion weight $\alpha$. The two channels are computed independently over the cumulative yearly graphs.
+
+The cosine similarity between two vectors $\mathbf{a}$ and $\mathbf{b}$ is
+\begin{equation}
+\cos(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a}^{\top}\mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|},
+\label{eq:cosine}
+\end{equation}
+with $\cos(\mathbf{a}, \mathbf{b}) = 0$ when either vector has zero norm. This quantity underlies the fused similarity in Eq.~\eqref{eq:fusedsim}, the individual channel scores reported in the ablation study, and the FAISS inner product index in Eq.~\eqref{eq:faiss}.
+
+The structural channel uses Node2Vec~\cite{grover2016node2vec} to embed each canonical entity by its position in the graph at year $t$. The Node2Vec hyperparameters are fixed across all runs:
+\begin{equation}
+\begin{aligned}
+d &= 128,\quad \ell = 80,\quad r = 10,\quad p_{\text{ret}} = q_{\text{io}} = 1, \\
+w &= 10,\quad \text{epochs} = 10,\quad \text{seed} = 42,
+\end{aligned}
+\label{eq:node2vec_params}
+\end{equation}
+where $d$ is the embedding dimension, $\ell$ is the walk length, $r$ is the number of walks per node, $p_{\text{ret}}$ and $q_{\text{io}}$ are the return and in-out parameters, $w$ is the context window, and the seed is fixed for reproducibility. Embeddings have 128 dimensions. Node2Vec embeddings are learned independently for each year, so the resulting vector spaces cannot be compared across years directly. We therefore apply an orthogonal Procrustes alignment~\cite{schonemann1966generalized}, following the diachronic word-embedding alignment procedure of~\cite{hamilton2016diachronic}, from the second year of each domain onward. It registers each year's embedding space against the previous year's on the nodes the two years share, so movement in structural embedding space stays meaningful over time. For consecutive years $t-1$ and $t$, let $\mathbf{A}_t \in \mathbb{R}^{k_t \times 128}$ and $\mathbf{B}_t \in \mathbb{R}^{k_t \times 128}$ be the matrices of aligned embeddings for the $k_t$ canonical entities shared by both years, with rows of $\mathbf{A}_t$ from year $t-1$ and rows of $\mathbf{B}_t$ from year $t$. The orthogonal Procrustes rotation matrix is
+\begin{equation}
+\mathbf{R}_t = \arg\min_{\mathbf{R}^{\top}\mathbf{R} = \mathbf{I}} \|\mathbf{A}_t - \mathbf{B}_t\mathbf{R}\|_F,
+\label{eq:procrustes}
+\end{equation}
+and each embedding vector $\mathbf{x}$ from year $t$ is rotated to $\mathbf{R}_t^{\top}\mathbf{x}$ to bring it into the coordinate frame of year $t-1$. Because the rotation is orthogonal, alignment preserves inner products exactly: $(\mathbf{R}_t^{\top}\mathbf{x})^{\top}(\mathbf{R}_t^{\top}\mathbf{y}) = \mathbf{x}^{\top}\mathbf{R}_t\mathbf{R}_t^{\top}\mathbf{y} = \mathbf{x}^{\top}\mathbf{y}$. Consequently, within any single cutoff year every pair's structural cosine is invariant to Procrustes alignment, and under score-level fusion alignment has exactly zero effect on single-year gap scores and rankings; in the legacy zero-padded operator it could instead introduce an arbitrary cross-term between the first 128 coordinates and the unrotated semantic coordinates. Alignment becomes active only when vectors are compared across consecutive years, which is what the separate trajectory ablation in Section~\ref{sec:ablation} uses.
+
+The semantic channel uses SPECTER~\cite{cohan2020specter} to embed each canonical entity. The input text is the entity's most frequent surface form followed by its type in brackets, and the output has 768 dimensions. No paper text and no citation context enter the entity vector, and the semantic vectors are identical in every year. The channel is therefore citation informed only through the encoder's pretraining, and it needs no cross year alignment. The code includes a lighter MiniLM~\cite{wang2020minilm} sentence encoder as a fallback, which was not used in the reported runs. A newer SPECTER2 encoder~\cite{singh2023scirepeval} is left for future work. The SPECTER embedding of a canonical entity $u$ is
+\begin{equation}
+\mathbf{e}_u
+= \text{SPECTER}\big(\text{surf}(u)\ \text{[}\,\text{type}(u)\,\text{]}\big)
+\in \mathbb{R}^{768},
+\label{eq:specter}
+\end{equation}
+where $\text{surf}(u)$ is the most frequent surface form of entity $u$ and $\text{type}(u)$ is its entity type label.
+
+Fusion happens at the score level, not the vector level. The two channels live in different coordinate systems, 128 dimensions learned from graph topology and 768 dimensions learned from citation-contextualised text, so there is no common basis in which to add them; zero-padding the shorter vector and adding would create 640 coordinates that carry no meaning in either space. Each channel is therefore reduced to a cosine and the two cosines are combined linearly. For entities $u$ and $v$ in the slice for year $t$, with unit-length Node2Vec vectors $\hat{\mathbf{s}}_u(t)$ and $\hat{\mathbf{s}}_v(t)$ and unit-length SPECTER vectors $\hat{\mathbf{e}}_u$ and $\hat{\mathbf{e}}_v$, the fused similarity is
+\begin{equation}
+\text{sim}(u, v, t) = \alpha\,\cos\big(\mathbf{s}_u(t), \mathbf{s}_v(t)\big) + (1 - \alpha)\,\cos\big(\mathbf{e}_u, \mathbf{e}_v\big),
+\label{eq:fusedsim}
+\end{equation}
+which is the gap score of Eq.~\eqref{eq:gapscore}, and $\alpha \in [0, 1]$ is the weight on the structural channel. The score is a convex combination of the two channel cosines by construction, so at $\alpha = 0$ it equals the SPECTER cosine, at $\alpha = 1$ it equals the Node2Vec cosine, and every intermediate value is a true weighted average rather than a blend distorted by coordinate padding. The ablation study sweeps the weight over 0, 0.25, 0.5, 0.75, and 1. For reproducibility the zero-padded operator of the previous revision is retained only as a legacy ablation mode, and a concatenation-plus-projection mode that projects $[\mathbf{s}_u; \mathbf{e}_u]$ to 256 dimensions with a fixed seeded Gaussian matrix is available as a second alternative; neither is used for the reported headline numbers.
+
+\subsection{S6: Gap Scoring and Ranking}
+\label{sec:gapscoring}
+
+This subsection covers stage S6 in Fig.~\ref{fig:architecture}, whose method is an exact inner-product shortlist followed by exact score-level fusion. A candidate gap is an entity pair with no direct relation of any type in the cumulative graph for the current year. The gap score of a candidate pair $(u, v)$ at year $t$ is the fused similarity of Eq.~\eqref{eq:fusedsim}:
+\begin{equation}
+\begin{aligned}
+\text{gap\_score}(u, v, t) &= \text{sim}(u, v, t) \\
+&= \alpha\,\cos\big(\mathbf{s}_u(t), \mathbf{s}_v(t)\big) \\
+&\quad + (1 - \alpha)\,\cos\big(\mathbf{e}_u, \mathbf{e}_v\big).
+\end{aligned}
+\label{eq:gapscore}
+\end{equation}
+This score is a proximity measure, not a temporal-convergence measure. The temporal-graph construction in Sections~\ref{sec:kg} to~\ref{sec:embedding} produces the cumulative yearly graphs and the associated embeddings; the evaluation in Section~\ref{sec:retro} measures how well the ranked candidate pairs are later co-extracted from published papers. These are different objects and must not be conflated. Candidate pairs are ranked by this score directly before velocity re-ranking, and adding dynamic trajectory terms is kept as a separate ablation in Section~\ref{sec:ablation} rather than merged into the primary score.
+Candidates are retrieved with an exact inner-product index in the style of~\cite{johnson2019billion}, using the modern FAISS library implementation of~\cite{douze2024faiss}. The index is built on a weighted proxy vector that combines the two channels, and it serves only to shortlist candidates: for every shortlisted pair the two channel cosines are recomputed exactly and fused by Eq.~\eqref{eq:gapscore}, so the proxy never enters a reported score. Entities with a zero vector in either channel are excluded before the index is built, so they cannot occupy neighbor slots. Because the channel vectors have unit length, the inner product equals cosine similarity,
+\begin{equation}
+\begin{aligned}
+\text{IPA}(\mathbf{a}, \mathbf{b})
+&= \mathbf{a}^{\top}\mathbf{b}
+= \cos(\mathbf{a}, \mathbf{b}), \\
+&\qquad \|\mathbf{a}\| = \|\mathbf{b}\| = 1.
+\end{aligned}
+\label{eq:faiss}
+\end{equation}
+We collect the 20 nearest neighbors of every entity from that index and drop pairs with a direct edge. Near duplicate pairs are then removed. These are pairs whose most frequent surface forms have a normalized Levenshtein~\cite{levenshtein1966binary} ratio of at least 0.75 after lowercasing and stripping non alphanumeric characters, or a token set ratio of at least 0.90 after lowercasing,
+\begin{equation}
+\begin{aligned}
+\text{filter}(u,v) ={}&
+\big(\text{lev}(\text{surf}(u), \text{surf}(v)) \geq 0.75\big) \\
+&{}\lor\;
+\big(\text{tsr}(\text{surf}(u), \text{surf}(v)) \geq 0.90\big),
+\end{aligned}
+\label{eq:neardup}
+\end{equation}
+where $\text{lev}$ is the normalized Levenshtein ratio on lowercased, non-alphanumeric-stripped strings and $\text{tsr}$ is the token set ratio on lowercased strings. The remaining pairs are ranked by $\text{gap\_score}(u, v, t)$, the top 500 are kept, and the top 75 are evaluated.
+
+Here $T$ is the year the gaps are generated for, and every reported list is generated at a cutoff year in S8.
+
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} cumulative graph slices for years $1, \dots, T$, fusion weight $\alpha$
+\FOR{each year $t$ from $1$ to $T$}
+    \STATE compute Node2Vec embeddings on the cumulative slice for year $t$
+    \STATE Procrustes align embeddings for year $t$ against year $t-1$
+\ENDFOR
+\STATE compute SPECTER embeddings for all canonical entities once
+\STATE compute the two channel cosines for every shortlisted pair and fuse them for year $T$ via Eq.~\eqref{eq:fusedsim}
+\STATE build the exact inner-product shortlist index over the proxy vectors
+\STATE retrieve the 20 nearest neighbors of every entity
+\STATE drop pairs with a direct edge in the slice for year $T$ and near duplicate pairs
+\STATE rank the remaining pairs by $\text{gap\_score}(u, v, T)$ via Eq.~\eqref{eq:gapscore} and keep the top 500
+\STATE \textbf{Output:} ranked list of candidate research gaps
+\end{algorithmic}
+
+\subsection{S7: Velocity Re-Ranking}
+\label{sec:velocity}
+
+This subsection covers stage S7 in Fig.~\ref{fig:architecture}. Gap scoring alone cannot tell a pair of stagnant, rarely mentioned concepts from a pair surrounded by fast growing research activity. We therefore compute a velocity signal for each entity and use it to re-rank the gap list. An entity's velocity is the mean yearly change in a per-entity count over the cutoff-local window $W(c)=[c-2,c]$, where the count is the summed citations of the papers from each year that mention the entity when the Semantic Scholar lookup resolves and the number of such papers when it does not. A pair's priority is its gap score multiplied by the mean of the two entities' clamped velocities, and a pair whose mean velocity is zero keeps its gap score rather than being inverted, so a declining concept cannot be promoted by a negative multiplier. The window ends at the cutoff, so no post-cutoff count enters the ranking, and unresolved papers contribute zero with the resulting coverage reported beside every velocity number. Appendix~\ref{app:velocity} gives the full definition, the P95 clamp, the diversity cap, and the fallback.
+
+\subsection{S8: Retrospective Validation Protocol}
+\label{sec:validation}
+
+This subsection covers stage S8 in Fig.~\ref{fig:architecture}, whose methods are a cutoff split, a strict co-extraction hit check with a lenient comparator, and a suite of reference rankings. We measure whether the ranked candidate pairs are later co-extracted from published papers, using a retrospective protocol applied independently in each domain. A cutoff year $t_{\text{cutoff}}$ splits each domain's history into a pre-cutoff period, used to generate candidate gaps, and a post-cutoff period, used only to check whether those candidates went on to be studied together (see Fig.~\ref{fig:timeline}). The gap list comes from the cumulative graph for the cutoff year, and the canonicalization, surface forms, and semantic input are all rebuilt from papers published in or before that year, so no mention, surface form, relation, or embedding uses any paper published after the cutoff. Canonicalization is therefore not a single whole-corpus clustering: each cutoff has its own clustering, and canonical IDs are not stable across cutoffs, so pairs are compared across cutoffs by their surface forms rather than by raw ID. The top 75 pairs of the list are checked.
+
+Formally, the cutoff year splits the data as
+\begin{equation}
+\text{pre-cutoff: } y \leq t_{\text{cutoff}}, \quad \text{post-cutoff: } y > t_{\text{cutoff}}.
+\label{eq:cutoff_split}
+\end{equation}
+The gap list is produced from the pre-cutoff cumulative graph
+\begin{equation}
+G_D^{\text{pre}}(t_{\text{cutoff}}) = G_D(t_{\text{cutoff}}),
+\label{eq:pre_graph}
+\end{equation}
+and from structural embeddings aligned through year $t_{\text{cutoff}}$ only,
+\begin{equation}
+\mathbf{s}_u^{\text{pre}}(t_{\text{cutoff}}) = \mathbf{s}_u(t_{\text{cutoff}}), \quad u \in V_D(t_{\text{cutoff}}).
+\label{eq:pre_embs}
+\end{equation}
+The semantic encoder itself does not depend on time, but its input text is rebuilt from the cutoff-local surface forms and types, so the resulting vectors differ across cutoffs even though the weights are frozen.
+
+A pair $(u, v)$ counts as a validated hit under the strict criterion if both of its canonical entities are extracted from the same paper published after the cutoff year. Let $E(p)$ be the set of canonical entity IDs extracted from paper $p$. The pair is a strict hit if
+\begin{equation}
+\exists\, p \;:\; u \in E(p) \;\text{ and }\; v \in E(p).
+\label{eq:hit}
+\end{equation}
+A stricter diagnostic, hit\_strict\_rel, additionally requires a typed, non-generic relation between $u$ and $v$ in that same paper. The original token co-mention rule is retained only as a secondary, comparable metric: with $W(u)$ the set of lowercase alphabetic tokens of at least four characters taken from all surface forms of entity $u$, and $P_p$ the set of such tokens in the title and abstract of paper $p$, the lenient hit is
+\begin{equation}
+\begin{aligned}
+\text{Hit}_{\text{lenient}}(u, v) \iff \exists\, p \;:\; & W(u) \cap P_p \neq \emptyset \\
+& \text{ and }\; W(v) \cap P_p \neq \emptyset.
+\end{aligned}
+\label{eq:hit_lenient}
+\end{equation}
+The strict criterion is primary throughout because the lenient one counts a pair as validated when a single shared word per entity suffices, which is precisely the name similarity that a name-only semantic channel produces. The lenient rule is applied the same way to every setting and runs over the sampled papers only. The strict rule is bounded by the holdout-to-train canonical mapping coverage of 39.8\%--45.5\% in NLP and 37.0\%--42.0\% in COVID-19, which is the recall ceiling for strict hits and a property of the extraction views rather than of the rankers.
+
+We compare against four reference rankings plus the two channel-only settings, and every ranker draws its top 75 from its own filtered candidate pool at the same cutoff, so no comparator cell borrows another setting's pool. The random baseline draws 75 pairs at random from that pool and averages over ten seeds, giving 750 draws. The co-occurrence baseline uses no embeddings: its candidates are entity pairs that appear together in at least one paper before the cutoff and are not connected in the cutoff year graph, entities with fewer than three associated papers are pruned first, and the top 75 pairs by pre-cutoff co-occurrence frequency are carried forward. The token-overlap baseline ranks by the Jaccard overlap of surface-form tokens of at least four characters and is the control that a lexical validation demands. The temporal link-prediction baseline scores each pair by the Jaccard overlap of their neighbour sets in the cutoff graph. The embedding-only setting is the $\alpha = 0$ row and the structural-only setting the $\alpha = 1$ row. We apply the same protocol at three cutoff years in each domain, NLP 2021--2023 and COVID-19 2020--2022, so that every ranker is compared at six matching cutoffs, and we report a 95\% Wilson interval on every rate together with paired McNemar tests for comparisons that share pair keys.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+The pipeline is written in Python. Node2Vec runs on a central processing unit (CPU) with a fixed seed of 42, and the exact inner-product shortlist index runs on CPU. SPECTER embeddings for both domains were computed on a graphics processing unit (GPU) using Compute Unified Device Architecture (CUDA). Node2Vec fit time grows with the size of the cumulative graph: the three NLP cutoff graphs contain 12,028, 14,801, and 17,579 entities with at least one relation, and the three COVID-19 graphs contain 2,285, 3,215, and 4,235, so the fit cost tracks the entity count rather than the year label.
+
+\begin{table}[H]
+\caption{Consolidated hyperparameters and filtering settings.}
+\label{tab:hyperparams}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.20\columnwidth}p{0.74\columnwidth}@{}}
+\toprule
+\textbf{Stage} & \textbf{Setting} \\
+\midrule
+S1 & Seed 42; hard filter abstract $\geq$30 characters; title deduplication RapidFuzz token-sort ratio $\geq0.85$ \\
+S2 & 8 epochs; learning rates $3\times10^{-5}$ (NER) and $2\times10^{-5}$ (relations); batch 16; maximum length 256; at most 12 entities per sentence; negative sampling $\max(2\times$positives$,6)$ \\
+S3 & Token-sort ratio $\tau=0.85$, within entity type and domain \\
+S5 & Node2Vec $d=128$, walk length 80, 10 walks, $p=q=1$, window 10, 10 epochs, seed 42; SPECTER 768-d over surface form + [type] \\
+S6 & FAISS \texttt{IndexFlatIP} top-20; near-duplicate filter normalized Levenshtein $\geq0.75$ or token-set ratio $\geq0.90$; top 500 kept, top 75 evaluated \\
+S7 & Rolling window $K=3$, $W(c)=[c-2,c]$; P95 clamp; at most 2 pairs per entity \\
+S8 & Random baseline seeds 1--10 (750 draws); Wilson 95\% intervals; paired McNemar tests \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Cutoff years are 2021, 2022, and 2023 for NLP, and 2020, 2021, and 2022 for COVID-19. At each cutoff the top 75 pairs are checked against every sampled paper published after the cutoff, which gives 1,200 papers for the 2021 NLP cutoff and 800 papers for the 2020 COVID-19 cutoff; the post-cutoff volume falls to 400 papers for the 2023 NLP and 2022 COVID-19 cutoffs. The fusion weight is swept over five values plus a separate trajectory row. All strict hit rates are out of 75 pairs, so one hit equals 1.3 points, the headline rates in Section~\ref{sec:results} carry 95\% Wilson intervals, and the pooled random row uses 750 draws. Both corpora are small and sampled, and every statistic in Sections~\ref{sec:results} and~\ref{sec:ablation} comes from the 2,800 and 1,200 sampled papers.
+
+\section{Results and Discussion}
+\label{sec:results}
+\subsection{Extraction Quality (S2)}
+
+Table~\ref{tab:extraction} lists the entity scores on the SciERC test set and the share of typed relations each backbone produces on the two corpora.
+
+\begin{table}[H]
+\caption{Extraction backbones. Entity scores are on the SciERC test set (n=551 sentences). Typed share is the share of non-generic relations extracted from the current 2,800/1,200 corpora; the spaCy typed shares are from the submitted corpus, as spaCy was not re-run on the enlarged corpora. P, R, and F1 denote precision, recall, and F1 score.}
+\label{tab:extraction}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+Model & P & R & F1 & Typed NLP & Typed COVID \\
+\midrule
+SciBERT & 0.594 & 0.607 & 0.600 & 62.9 & 39.9 \\
+RoBERTa & 0.565 & 0.620 & 0.591 & 66.3 & 45.6 \\
+PubMedBERT & 0.573 & 0.632 & 0.601 & 59.7 & 34.7 \\
+spaCy baseline & n/a & n/a & n/a & 4.3 & 2.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The table gives two different rankings. PubMedBERT has the highest entity F1 at 0.601, SciBERT is essentially tied at 0.600, and RoBERTa reaches 0.591, so the gap between PubMedBERT and SciBERT is only 0.001. On typed relations the order changes. RoBERTa gives the highest share in both domains, 66.3 percent in NLP and 45.6 percent in COVID-19, followed by SciBERT at 62.9 and 39.9 percent and PubMedBERT at 59.7 and 34.7 percent. The relation classifier was evaluated for SciBERT only, with an F1 of 0.6757 on 3,248 test pairs in the current bundle (0.6890 in an earlier bundle). The spaCy baseline was not scored against SciERC. Its typed relation share on the submitted corpus is 4.3 percent in NLP and 2.6 percent in COVID-19, because nearly all of its relations fall in the generic class. Fig.~\ref{fig:backbones} plots entity F1 and relation-type diversity side by side, so the trade-off between entity F1 on the left and typed relation share on the right is easy to see.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_backbones.png}
+\caption{Extraction backbones. Left, entity F1 on the SciERC test set (SciBERT current bundle 0.6001, with the earlier checkpoint at 0.5974 also shown). Right, relation-type diversity: solid bars are SciBERT on the current corpus and hatched bars are the submitted-corpus values for all backbones; Table~\ref{tab:extraction} reports non-generic typed shares on the current corpora. The spaCy baseline was not scored on SciERC.}
+\label{fig:backbones}
+\end{figure}
+
+Entity quality is modest for all three backbones. The Other class holds 34.9 percent of NLP entities and 37.3 percent of COVID-19 entities extracted by SciBERT. This matters later, because noisy entities reach the gap list.
+
+\subsection{Canonicalization and Graph Statistics (S3, S4)}
+
+Canonicalization (S3) reduces 29,099 distinct surface forms to 24,195 canonical NLP nodes and 9,779 distinct surface forms to 8,688 canonical COVID-19 nodes, standing behind 59,862 and 18,602 entity mention records and 49,563 and 14,295 typed relations respectively. The canonical count is strongly threshold-dependent: at $\tau \in \{0.75, 0.85, 0.95\}$ the NLP count moves from 15,841 to 24,195 to 27,599 and the COVID-19 count from 6,948 to 8,688 to 9,384, so a node count is a property of the threshold as well as of the corpus. Table~\ref{tab:graph} gives the exact size of the cutoff-local cumulative graph at each cutoff (S4).
+
+\begin{table}[H]
+\caption{Cumulative size of the cutoff-local yearly graphs. The NLP column is taken from the 2023 cutoff graph, which covers 2018--2023, and the COVID-19 column from the 2022 cutoff graph, which covers 2019--2022. No 2024 slice was built, because 2024 is the final holdout year and no 2024 cutoff was evaluated. Counts include isolated entities; the number of entities with at least one relation is 12,028, 14,801, and 17,579 for the 2021--2023 NLP cutoffs and 2,285, 3,215, and 4,235 for the 2020--2022 COVID-19 cutoffs.}
+\label{tab:graph}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+Year & NLP nodes & NLP edges & COVID nodes & COVID edges \\
+\midrule
+2018 & 3,507 & 6,329 & n/a & n/a \\
+2019 & 6,412 & 13,003 & 1,353 & 1,889 \\
+2020 & 9,267 & 19,891 & 2,284 & 3,730 \\
+2021 & 12,015 & 26,893 & 3,211 & 5,729 \\
+2022 & 14,785 & 33,953 & 4,235 & 8,473 \\
+2023 & 17,579 & 41,508 & n/a & n/a \\
+2024 & n/a & n/a & n/a & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both graphs grow steadily. From 2018 to 2023 the NLP graph adds between 2,748 and 2,905 nodes and between 6,674 and 7,555 edges per year; from 2019 to 2022 the COVID-19 graph adds between 927 and 1,024 nodes and between 1,841 and 2,744 edges per year. The 2023 slice holds 17,579 of the 24,195 canonical NLP entities and the 2022 slice holds 4,235 of the 8,688 canonical COVID-19 entities, the remainder first appearing after the cutoff. Both graphs are sparse, with an average total degree of 4.17 to 4.40 over entities with at least one relation in NLP and 3.12 to 3.73 in COVID-19 across their cutoffs on the deduplicated slices used for Node2Vec. The table gives only the end points of each slice, so Fig.~\ref{fig:growth} draws the same counts as curves. This shows whether growth is steady or accelerating, and how nodes and edges move relative to each other in the two domains.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_graph_growth.png}
+\caption{Growth of the cumulative yearly knowledge graphs in nodes and edges, for NLP (left) and COVID-19 (right).}
+\label{fig:growth}
+\end{figure}
+
+In both panels edges are added faster than nodes, so the graphs become denser over time. The Node2Vec channel is trained on this structure, and the low average degree is one reason that channel is weak in the ablation of Section~\ref{sec:ablation}.
+\subsection{Retrospective Validation (S8)}
+\label{sec:retro}
+
+Fig.~\ref{fig:hitrates} reports the strict primary hit rate of the $\alpha = 0.5$ fusion control against the reference rankings; the headline $\alpha = 0$ setting and the full weight sweep are reported in Fig.~\ref{fig:heatmap} and in the text below. Under the strict criterion the headline semantic-only setting reaches 2.7\% (2/75) in NLP at cutoff 2021 and 0.0\% (0/75) at 2022 and 2023, and 13.3\% (10/75) at COVID-19 cutoffs 2020 and 2021 and 14.7\% (11/75) at 2022. The random baseline scores 0.0\% (0/750) at every cutoff except a single hit in 750 COVID-19 draws at 2022. The co-occurrence baseline scores 0.0\% (0/6), 0.0\% (0/4), and 0.0\% (0/8) in NLP and 10.5\% (2/19), 0.0\% (0/29), and 0.0\% (0/23) in COVID-19. The token-overlap baseline, which is the control that a lexical validation demands, scores 0.0\% (0/75) in NLP at every cutoff and 2.7\% (2/75), 0.0\% (0/75), and 0.0\% (0/75) in COVID-19. The temporal link-prediction baseline scores 0.0\% (0/75) at every cutoff. The $\alpha = 0.5$ fusion control is at or below the headline setting at all six cutoffs, between 0.0\% and 2.7\% in both domains. The standalone Component~3 co-occurrence ranker, which ranks all pre-cutoff co-mentioned pairs (at least three papers, no typed edge) by co-mention frequency over a full top~75, reaches strict hit rates of 93.3\% (70/75), 90.7\% (68/75), and 65.3\% (49/75) in NLP and 89.3\% (67/75), 89.3\% (67/75), and 85.3\% (64/75) in COVID-19. Those pairs were already co-mentioned before the cutoff, so this row measures persistence of co-mention rather than discovery of unconnected pairs by embedding score; it is reported here so that the embedding settings are not read against the tiny Component~5 own-pool co-occurrence pools (4--29 pairs) alone. For the headline $\alpha=0$ rates the Wilson 95\% intervals are [0.7\%, 9.2\%] for 2/75, [0.0\%, 4.9\%] for 0/75, [7.4\%, 22.8\%] for 10/75 in COVID-19 at 2020--2021, and [8.4\%, 24.4\%] for 11/75 at 2022.
+
+Under the lenient co-mention rule the same top-75 lists look entirely different. Semantic-only reports 96.0\%, 92.0\%, and 90.7\% in NLP and 94.7\%, 94.7\%, and 89.3\% in COVID-19, while token-overlap reports 84.0\%, 85.3\%, and 76.0\% and 92.0\%, 81.3\%, and 89.3\% respectively. That divergence is the central result of the evaluation: a ranker that looks strong under the lenient rule is largely a ranker that shares surface words, and only the strict rule separates the two. Under the strict rule no setting with $\alpha > 0$ beats semantic-only at any cutoff, and several settings tie at exactly 0/75, so their Wilson intervals overlap heavily; the paper therefore reports the ordering of settings without claiming a significant advantage for semantic-only over the other embedding-free baselines at every cutoff.
+
+
+The lenient random baseline is high in NLP, at 45.6\%, 49.2\%, and 46.4\% across the three cutoffs, and much lower in COVID-19, at 20.3\%, 20.9\%, and 18.7\%. That gap shows how lenient the token check is: a single word of four or more letters shared with a later abstract counts for each entity, and NLP entity names are shorter and more generic. Under the strict rule the random baseline is 0/750 at five of the six cutoffs and 1/750 at COVID-19 2022. The difference between domains is why raw hit rates should not be compared across domains, and the strict rule is applied identically in both.
+
+Some top pairs are not research gaps in the sense that motivates this work. The 2024 NLP list at $\alpha = 0.5$ contains \textit{contrastive learning framework} paired with \textit{exemplar-wise contrastive learning}, which is one idea under two names; \textit{pla} with \textit{other} and \textit{ER)} with \textit{LCG)} are extraction noise. The near-duplicate filter removes many variants of this kind but not all of them, and the strict criterion now flags them rather than scoring them as hits. Table~\ref{tab:examples} lists representative pairs from the regenerated outputs, mixing strictly materialized pairs with synonymous and noisy ones.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_hit_rates.png}
+\caption{Strict primary hit rate of the $\alpha = 0.5$ fusion control against the reference rankings at each cutoff. Each value is out of the top 75 pairs except the pooled random row, which is out of 750. The headline $\alpha = 0$ setting and the full weight sweep are reported in Fig.~\ref{fig:heatmap}.}
+\label{fig:hitrates}
+\end{figure}
+
+
+\begin{table*}[!t]
+\caption{Representative top-ranked pairs drawn from the regenerated Component 5 and Component 6 outputs, with their strict-validation status and a short inspection note.}
+\label{tab:examples}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.05\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Domain & Cutoff & $\alpha$ & Pair & Strict status & Note \\
+\midrule
+NLP & 2021 & 0 & out-of-domain data / in-domain data & strict hit & both entities extracted from one later paper \\
+NLP & 2021 & 0 & syntactic information / syntactic structure & strict hit & both entities extracted from one later paper \\
+COVID-19 & 2020 & 0.5 & MEDLINE / PsycINFO & strict hit + strict-rel & typed relation in the later paper \\
+COVID-19 & 2020 & 0.5 & CINAHL / EMBASE & strict hit + strict-rel & typed relation in the later paper \\
+COVID-19 & 2022 & 0 & deep learning techniques / deep learning algorithms & strict hit & both extracted; no typed relation reported \\
+NLP & 2023 & 0 & semi-supervised method / semi-supervised technique & miss & synonymous near-variant \\
+NLP & 2023 & 0 & fine-tuning methods / fine-tuning techniques & miss & synonymous near-variant \\
+COVID-19 & 2022 & 0 & topic modeling approaches / topic modeling techniques & miss & synonymous near-variant \\
+COVID-19 & 2022 (velocity rank 4) & -- & ensemble model / Ensemble Learning ( & artifact & truncated surface form \\
+NLP & 2023 & -- & pla / other & artifact & extraction noise \\
+NLP & 2023 & -- & ER) / LCG) & artifact & extraction noise \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Velocity Re-Ranking (S7)}
+\label{sec:velocity_results}
+
+Fig.~\ref{fig:velocity} compares the fused ranking with the velocity re-ranked list. The velocity score is defined in Appendix~\ref{app:velocity}. In the legacy whole-corpus run, 24,195 NLP entities and 8,688 COVID-19 entities receive a velocity value over the 2022--2024 window: 2,854 and 1,808 are positive, 4,069 and 1,309 negative, and 17,272 and 5,571 are exactly zero. Under the corrected cutoff-local windows the counts move with the cutoff, because each window covers a different three-year slice: the 2023 NLP window over 20,864 entities gives 4,313 positive, 4,284 negative, and 12,267 zero, and the 2022 COVID-19 window over 5,837 entities gives 1,268 positive, 875 negative, and 3,694 zero. The legacy figures are reported only as the before-and-after comparator and are not used for any prediction claim.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_velocity.png}
+\caption{Strict primary hit rate of the fused ranking at $\alpha = 0.5$, the citation-weighted velocity re-ranked list under the corrected cutoff-local window, the legacy fixed-window re-ranker, and a random draw from the re-ranked pool. Each value is out of the top 75 pairs except the pooled random row, which is out of 750.}
+\label{fig:velocity}
+\end{figure}
+
+In NLP corrected velocity reaches 4/75 (5.3\%) at cutoff 2021, 1/75 (1.3\%) at 2022, and 0/75 at 2023, against 2/75, 0/75, and 0/75 for fused-only $\alpha = 0$ and 1/75, 1/75, and 0/75 for the legacy window. In COVID-19 corrected velocity reaches 9/75 (12.0\%), 7/75 (9.3\%), and 3/75 (4.0\%), against 10/75, 10/75, and 11/75 for fused-only and 5/75, 4/75, and 4/75 for legacy. Pooled over the six cutoffs, corrected velocity yields 24/450 strict hits against 33/450 for fused-only and 15/450 for legacy, with paired McNemar b = 0, c = 0 and p = 1.0 against fused-only at every cutoff. The re-ranker is therefore not shown to help, and in COVID-19 it is worse than the fused ranking it re-orders at every cutoff. Appendix~\ref{app:velocity} records the coverage, the window, and the instability of the re-ranked top ranks.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+Readers should weigh several limits. The corpora are small and sampled, at 2,800 NLP and 1,200 COVID-19 papers, so the holdout check runs over 400 to 1,200 papers and not over the literature as a whole. The strict hit check requires both entities to be extracted from the same later paper and is bounded by the holdout-to-train canonical mapping coverage of 39.8--45.5\% in NLP and 37.0--42.0\% in COVID-19, so a strict zero can mean that the two entities were never extracted together rather than that the pair was never studied. The lenient check is retained only as a secondary metric and still favors pairs whose names share words. Canonicalization and surface forms are cutoff-local, so no post-cutoff information enters the semantic vectors or the hit check, but canonical IDs are not stable across cutoffs. The semantic channel embeds names only and does not use paper text or citation context, and SPECTER2 context enrichment remains future work. The gap score is a static proximity measure, not a temporal-convergence measure; the trajectory term is a separate ablation and is not the primary score. The velocity signal is citation-weighted but only 64.5\% of NLP and 78.0\% of COVID-19 papers resolve, and each three-year window contains at most two year-over-year changes per entity. The best entity F1 is about 0.6, so noisy entities reach the gap list. Strict hit counts are low, Wilson intervals overlap across settings, and the paper reports one corpus draw per cutoff with multi-seed baselines; full multi-seed corpus resampling was not re-run end-to-end. No human review of gap quality and no manual annotation audit of extraction errors were carried out, and both remain future work. The co-occurrence baseline has small pools of 4 to 29 pairs, so its rates are unstable, and the trajectory row is a separate ablation rather than a sixth fusion weight.
+
+\section{Ablation Study on the Fusion Weight}
+\label{sec:ablation}
+
+Fig.~\ref{fig:heatmap} reports the strict primary hit rate for each value of $\alpha$ at every cutoff, with the lenient co-mention rate shown beneath each cell. The weight on the structural channel is the only setting that changes between rows. Structural-only ranking is the row with $\alpha = 1$, semantic-only ranking is the row with $\alpha = 0$, and $\alpha = 0.5$ is the fusion control rather than the default.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_alpha_heatmap.png}
+\caption{Strict primary hit rate in percent for each fusion weight $\alpha$, the weight on the structural channel, at each cutoff year, with the lenient co-mention rate beneath each value. Each strict value is out of 75 pairs.}
+\label{fig:heatmap}
+\end{figure}
+
+The heatmap gives the exact value of every cell, but it does not show where each setting stands relative to chance. Fig.~\ref{fig:sweep} therefore plots the same data as lines against the random baseline, with one line per cutoff year. This makes the trend across $\alpha$ visible, along with the settings that fall below the baseline.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig_alpha_sweep.png}
+\caption{Strict primary hit rate against the structural weight $\alpha$ for each cutoff year, with the random baseline drawn from each cutoff's own top-500 pool and averaged over ten seeds as the dashed reference. Settings with $\alpha>0$ score at most 4.0\% (COVID-19, 2020) and lie close to the axis.}
+\label{fig:sweep}
+\end{figure}
+
+The strict hit rate does not rise as the structural weight rises, in either domain or at any cutoff. Semantic-only ranking is the best setting in the $\alpha$ sweep everywhere: 2.7\%, 0.0\%, and 0.0\% in NLP and 13.3\%, 13.3\%, and 14.7\% in COVID-19. In NLP every setting with $\alpha>0$ scores 0.0\% (0/75); in COVID-19 the fused settings score between 0.0\% and 4.0\% and never reach the semantic-only rates. Structural-only ranking is lowest on the lenient metric, at 5.3\%, 38.7\%, and 21.3\% in NLP and 16.0\%, 17.3\%, and 8.0\% in COVID-19, and it does not beat the random baseline in any of the six cases on either metric. The fusion control at 0.5 sits between the two channels on the lenient metric, at 82.7\%, 78.7\%, and 68.0\% in NLP and 50.7\%, 46.7\%, and 44.0\% in COVID-19, but at 0.0\% strictly in NLP and at 2.7\% (2/75) in COVID-19 at 2020 and 0.0\% thereafter. The default weight of 0.5 is therefore not the best setting, and it recovers strict hits only at COVID-19 2020 (2/75), well below semantic-only there. The separate trajectory row, $\mathrm{sim}_t\cdot\max(0,\mathrm{sim}_t-\mathrm{sim}_{t-1})$, reaches 4.0\% (3/75), 2.7\% (2/75), and 0.0\% in NLP and 12.0\% (9/75), 16.0\% (12/75), and 12.0\% (9/75) in COVID-19, so it exceeds the $\alpha$ sweep at NLP 2021--2022 and COVID-19 2021 but is a separate cross-year score, not a fusion weight.
+
+Two points should be kept in mind when reading these numbers. The first is that the semantic vectors are built from entity names, so the nearest neighbors of an entity in the semantic channel tend to be entities with similar names. Such pairs share words, and sharing words is exactly what the lenient check in Eq.~\eqref{eq:hit_lenient} looks for. Part of the semantic advantage is therefore a property of the check and not proof that the ranking finds research that later happens. The near duplicate filter reduces this effect but does not remove it. We did test a plain token-overlap ranker as the control for this confound: it scores 0.0\% (0/75) in NLP and 2.7\%, 0.0\%, and 0.0\% in COVID-19 under the strict rule, while reaching 84.0\%, 85.3\%, and 76.0\% and 92.0\%, 81.3\%, and 89.3\% leniently, so the confound is measured rather than assumed. The second point is that the structural channel is trained on a sparse graph with an average total degree of 4.17 to 4.40 in NLP and 3.12 to 3.73 in COVID-19 over entities with at least one relation. Its neighbors are entities that occupy similar positions in the graph and need not share any words, which helps explain why it scores at zero under a strict co-extraction check. That does not show that structural position carries no information about future research; it shows that a graph built from abstract-level typed relations in two domains does not support this prediction task. We did not test a full-text graph or a learned projection, and either could change the result.
+
+The ordering of the settings is the same in both domains under the strict rule: semantic-only first in the $\alpha$ sweep, with fused settings at zero in NLP and between 0.0\% and 4.0\% in COVID-19. Under the lenient metric the ordering also agrees in direction across domains, with semantic-only first and structural-only last. This is the one result that holds across domains, and it agrees in direction with the claim that the two domains behave alike. It goes against the expectation that fusing the two channels helps. Under this evaluation and this score-level fusion operator, the structural channel adds nothing to the semantic channel, and no fused setting beats semantic-only alone. The result is bounded by the confounds above: a name-only semantic channel, a sparse abstract-level graph, and a strict check that rewards co-extraction rather than demonstrated novelty.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented a temporal pipeline that builds cumulative yearly knowledge graphs from scientific titles and abstracts in two domains, ranks concept pairs that have no direct typed relation, and checks the ranking against papers published after a cutoff year. We chose SciBERT as the extraction backbone using a combined criterion of competitive entity F1 and typed relation share, since its entity F1 is essentially tied for best while RoBERTa, which gives the highest typed relation share, has the lowest entity F1 of the three transformer backbones. Node2Vec and SPECTER embeddings are combined at the score level and swept over five weights, with the zero-padded operator retained only as a legacy ablation.
+
+The main finding concerns the two channels. Semantic-only ranking gives the highest strict hit rate in the $\alpha$ sweep in every domain and at every cutoff, 2.7\%, 0.0\%, and 0.0\% in NLP and 13.3\%, 13.3\%, and 14.7\% in COVID-19, while structural-only ranking scores 0.0\% (0/75) everywhere and fused settings with $\alpha>0$ score 0.0\% in NLP and at most 4.0\% in COVID-19. The velocity re-ranker, now built on Semantic Scholar citation counts over a cutoff-local window with 64.5\% NLP and 78.0\% COVID-19 coverage, reaches 4/75, 1/75, and 0/75 in NLP and 9/75, 7/75, and 3/75 in COVID-19, for a pooled 24/450 strict hits against 33/450 for semantic-only. These results are bounded by a strict check whose recall is capped by holdout-to-train mapping coverage, small sampled corpora, name-only semantic vectors, and a single corpus draw per cutoff.
+
+For practice, the pipeline and the interactive dashboard are best used as a literature-triage aid: they let a researcher inspect unlinked concept pairs and their surrounding citation and graph context, and they can help prioritise a reading list, but they are not an oracle for validated scientific gaps. Semantic-only ranking is the preferable configuration when graphs extracted from abstracts are sparse (average total degree 3.1--4.4), entity extraction F1 is moderate at about 0.60, and entity surface names carry strong semantic signal, which is the regime of both domains here. Structural fusion and velocity re-ranking should be enabled only when denser full-text graphs, context-aware entity representations such as SPECTER2, and near-complete citation coverage are available.
+
+Future work has five parts. The first is to promote the trajectory term to a primary score, so that converging pairs rank above pairs that are merely close, rather than reporting it as a separate row. The second is to build entity vectors from paper text with SPECTER2, so the semantic channel uses context and not only names. The third is a stricter materialization check that requires a typed relation between the two entities in the later paper, which would separate co-extraction from co-use. The fourth is expert review of the top gaps together with a manual annotation audit of extraction errors, multi-seed corpus resampling, and a larger corpus. The fifth is extension beyond NLP and CS-adjacent COVID-19 to disciplines that require their own entity schemas. The corpus can be extended past 2024 once those years have accumulated enough papers.
+
+\appendices
+
+\section{Velocity Score}
+\label{app:velocity}
+
+This appendix gives the full definition of the velocity score used by stage S7 (Section~\ref{sec:velocity}), how it is computed, and the caveats that apply to it.
+
+\subsection{Definition}
+For cutoff $c$ and window length $K = 3$, let $n_y(u)$ be the per-entity count for year $y$, taken as the summed citations of the papers of year $y$ that mention entity $u$ when the Semantic Scholar lookup resolves and as the number of such papers when it does not. The entity velocity is
+\begin{equation}
+\begin{aligned}
+\text{vel}_c(u) &= \frac{1}{K-1}\sum_{y=c-K+2}^{c}\big(n_y(u) - n_{y-1}(u)\big) \\
+&= \frac{n_c(u) - n_{c-K+1}(u)}{K-1},
+\end{aligned}
+\label{eq:velocity}
+\end{equation}
+the mean yearly change over the cutoff-local window
+\begin{equation}
+W(c) = [c-K+1,\, c], \qquad K = 3,
+\label{eq:vel_window}
+\end{equation}
+so the window ends at the cutoff and contains no paper published after it. The telescoping form is shown for clarity, but the implementation keeps the mean-of-deltas form so that a missing intermediate year cannot silently change the meaning. Entities that do not appear in the window years get a velocity of zero. Because the window moves with the cutoff, the 2021 NLP cutoff uses 2019--2021 and the 2023 NLP cutoff uses 2021--2023, and no window overlaps the holdout period against which it is later evaluated.
+
+\subsection{Priority}
+Pair level priority combines the gap score with the mean of the two entities' clamped velocities,
+\begin{equation}
+\begin{aligned}
+\tilde{\text{vel}}_c(u) &= \min\big(\max(\text{vel}_c(u), 0),\, P_{95,c}\big), \\
+\bar{v} &= \frac{\tilde{\text{vel}}_c(u) + \tilde{\text{vel}}_c(v)}{2},
+\end{aligned}
+\end{equation}
+\begin{equation}
+\text{priority}_c(u, v) =
+\begin{cases}
+\text{gap\_score}(u, v, c)\cdot \bar{v}, & \bar{v} > 0,\\[2pt]
+\text{gap\_score}(u, v, c), & \bar{v} = 0.
+\end{cases}
+\label{eq:priority}
+\end{equation}
+The P95 cap is computed within the cutoff's own entity set, and a cap of at most two pairs per entity is applied when the top 75 are selected, so a single prolific entity cannot dominate the re-ranked list. A zero mean velocity leaves the gap score unchanged rather than inverting the ranking, so a declining concept cannot be promoted by a negative multiplier. The aim of re-ranking by priority is to move gaps surrounded by rising activity toward the top of the candidate list, in line with the impact awareness motivation in Section~\ref{sec:introduction}. Section~\ref{sec:results} reports whether it does.
+
+\subsection{Mention count fallback}
+The intended signal is a citation velocity, in which $n_y(u)$ is replaced by the summed citation count of those papers, fetched from the Semantic Scholar batch external-ID endpoint. That lookup is implemented and was run over the enlarged corpus, resolving 1,806 of 2,800 NLP papers (64.5\%) and 931 of 1,194 COVID-19 papers (78.0\%; the 1,194 unique paper IDs in the extracted COVID-19 records, from the 1,200-paper sample); 2018--2019 NLP legacy Anthology IDs have zero coverage, which makes the 2021 NLP cutoff provisional. Unresolved papers contribute zero. Where the citation cache is empty the pipeline falls back to mention counts, and any run that uses the fallback must be labelled a mention velocity and not a citation velocity. That fallback was not used in the reported runs.
+
+\subsection{Caveats}
+Three things limit the re-ranker. First, the signal is citation-weighted but only partially observed: 1,806 of 2,800 NLP papers and 931 of 1,194 COVID-19 papers resolve, so a large share of papers contributes zero and the effective window is thinner than the nominal three years. Second, the list becomes narrow: in the legacy run nine of the top ten re-ranked NLP pairs contained the same entity, \textit{XLT}, which is why a diversity cap of two pairs per entity was introduced. Third, the window contains at most two year-over-year changes per entity, so the velocity estimate is coarse for entities with sparse yearly counts; this adds noise rather than leakage, and the re-ranker still does not help in either domain.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+
+\begin{IEEEbiographynophoto}{Bhanu Chander Balusa}
+received the B.Tech. degree in Computer Science and Engineering from Jawaharlal Nehru Technological University, Hyderabad, Telangana, India, in 2008, and the M.Tech. degree in Computer Science and Engineering from Jawaharlal Nehru Technological University, Hyderabad, Telangana, India, in 2012. He completed the Ph.D. degree from National Institute of Technology, Rourkela, Odisha, India, in 2019. Currently, he is working as an Associate Professor at the School of Computer Science and Engineering, VIT-AP University, Amaravati, Andhra Pradesh, India.
+
+His research interests include multi-criteria decision-making, and machine learning and deep learning for textual and image processing.
+
+Bhanu Chander Balusa's awards and honors include the MHRD Fellowship from the Govt.\ of India to pursue the Ph.D., and the Hindustan Zinc Ltd.\ prize from the Institute of Engineers for the research article ``Underground mining method selection using WPM and PROMETHEE.''
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Arshia Shaik}
+expects to receive the B.Tech. degree in Computer Science and Engineering with a specialization in Artificial Intelligence and Machine Learning from VIT-AP University, Amaravati, India, in 2027. She completed the Machine Learning credit course conducted by SmartBridge in collaboration with Google for Developers in 2025, where she tested a chronic kidney disease classifier and built the web interface and local Flask deployment for it as part of a four-member team. She led team projects on multi-drone search-and-rescue coordination and speech emotion recognition, designing the grid-world environment and cost-aware communication mechanism for the former and the cross-dataset evaluation pipeline for the latter. Her research interests include multi-agent systems and the rigorous evaluation of deep learning models.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Chittajallu Sree Yasaswi Anjan}
+is pursuing the B.Tech. degree in Computer Science and Engineering (Artificial Intelligence and Machine Learning) at VIT-AP University, Amaravati, India, from 2023 to 2027. His research interests include efficient transformer architectures, retrieval-augmented generation, and the reliability of large language models. He co-authored CRADT, an adaptive-depth transformer that cut FLOPs by 13.7\% relative to fixed-depth baselines, and is developing a pipeline for detecting hallucinations in LLM outputs.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Vasu Dhaniyala}
+is a final-year B.Tech. student in Computer Science and Engineering (Artificial Intelligence and Machine Learning) at VIT-AP University, Amaravati, Andhra Pradesh, India, where he expects to graduate in 2027. He completed the Machine Learning credit course conducted by SmartBridge in collaboration with Google for Developers in 2025, where he trained, evaluated, and tuned a chronic kidney disease classifier as part of a four-member team, benchmarking ten models with grid-search cross-validation. His work centers on reinforcement learning and sequence models. He implemented REINFORCE and PPO with generalized advantage estimation for multi-agent drone search and rescue, and built CNN-BiLSTM-Transformer models for speech emotion recognition.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Ratna Chowdary N}
+is an undergraduate at VIT-AP University, Amaravati, India, completing the B.Tech. degree in Computer Science and Engineering with a specialization in Artificial Intelligence and Machine Learning in 2027. His interests lie in systems programming and backend development. He has built a POSIX-style command-line shell using Linux system calls, a recursive-descent JSON parser in Go, and a conversational medical chatbot with SolidJS, Express.js, and PostgreSQL.
+\end{IEEEbiographynophoto}
+
+
+\end{document}

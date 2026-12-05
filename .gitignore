@@ -55,3 +55,9 @@ dashboard/exports/
 
 # Logs
 *.log
+
+# Nested component2/ handoff layout (same policy as the top-level trees above)
+component2/component2_entity_relation_extraction/output/
+component2/component2_entity_relation_extraction/logs/
+component2/preprocessing/output*/
+component2/data_collection/data/

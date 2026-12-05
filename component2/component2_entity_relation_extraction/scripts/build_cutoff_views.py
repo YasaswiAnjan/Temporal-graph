@@ -137,25 +137,14 @@ def one_view(domain: str, cutoff: int, source: Path, out_root: Path,
 
     # --- holdout: map onto TRAIN IDs, never cluster -----------------------
     te_e, n_e_mapped = map_test_entities(te_e, train_map)
-    # Holdout relation endpoints must be resolved from the HOLDOUT entities'
-    # train-derived IDs, not from the train-only entity map (which contains no
-    # test paper IDs and used to leave every endpoint as None).
-    test_eid_to_canon = {e["entity_id"]: e.get("canonical_id") for e in te_e}
     for paper in te_x:
         mapped, n = map_test_entities(paper.get("entities", []), train_map)
         paper["entities"] = mapped
-        for e in mapped:
-            if e.get("canonical_id") is not None:
-                test_eid_to_canon[e["entity_id"]] = e["canonical_id"]
         for rel in paper.get("relations", []):
             src = eid_to_canon.get(rel.get("source_entity_id"))
             tgt = eid_to_canon.get(rel.get("target_entity_id"))
-            rel["train_canonical_source"] = test_eid_to_canon.get(rel.get("source_entity_id")) or src
-            rel["train_canonical_target"] = test_eid_to_canon.get(rel.get("target_entity_id")) or tgt
-    n_test_rel_both = sum(
-        1 for p in te_x for r in p.get("relations", [])
-        if r.get("train_canonical_source") and r.get("train_canonical_target")
-    )
+            rel["train_canonical_source"] = src
+            rel["train_canonical_target"] = tgt
 
     # --- assertions (fail loudly on any leak) ----------------------------
     assert all(int(r.get("year", 0)) <= cutoff for r in tr_e), "train entity from future year"
@@ -195,8 +184,8 @@ def one_view(domain: str, cutoff: int, source: Path, out_root: Path,
         "source_dir": str(source),
         "source_sha256": src_hashes,
         "rebuild_after_reextraction": True,
-        "note": "Views are built from the new 2,800/1,200-paper C2 outputs.",
-        "cross_cutoff_id_note": "canonical_id is cutoff-local and NOT stable across cutoffs; compare pairs by the surface_form in the per-cutoff canonical_crosswalk.json, not by raw canonical_id.",
+        "note": "Source C2 outputs may predate the enlarged corpus. Re-run this "
+                "script after the friend returns new extraction outputs.",
         "counts": {
             "source_entities": len(entities), "source_papers": len(extracted),
             "source_relations": len(relations),
@@ -205,7 +194,6 @@ def one_view(domain: str, cutoff: int, source: Path, out_root: Path,
             "train_surface_forms": len(train_map), "train_canonical_entities": len(train_canons),
             "test_entities_mapped_to_train": n_e_mapped,
             "test_entities_unmapped": len(te_e) - n_e_mapped,
-            "test_relations_with_both_canonical_endpoints": n_test_rel_both,
         },
         "year_ranges": {
             "train": [min((r["year"] for r in tr_x), default=None),

@@ -43,14 +43,9 @@ Component 3 and everything downstream needs zero changes to consume either.
 from __future__ import annotations
 import argparse
 import json
-import os
 import sys
 import time
 from pathlib import Path
-
-# 2026-11-25: transformers' lazy model loader imports TensorFlow when TF is
-# installed, and TF hangs on this machine. This pipeline is PyTorch-only.
-os.environ.setdefault("USE_TF", "0")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common_io import load_domain_corpus, write_json, OUTPUT_DIR
@@ -196,12 +191,8 @@ def train():
     print(f"SciERC train sentences: {len(train_examples)}, dev: {len(dev_examples)}")
 
     def encode(examples):
-        # Dynamic padding: the collator pads each batch only to its longest
-        # sentence. Attention masks (=0) and labels (=-100) exclude padded
-        # positions, so training is mathematically equivalent to padding
-        # every sentence to MAX_LEN, with lower VRAM and compute.
         enc = tokenizer(examples["tokens"], is_split_into_words=True,
-                         truncation=True, max_length=MAX_LEN, padding=False)
+                         truncation=True, max_length=MAX_LEN, padding="max_length")
         labels = []
         for i, tags in enumerate(examples["tags"]):
             word_ids = enc.word_ids(batch_index=i)
@@ -225,37 +216,23 @@ def train():
 
     model = AutoModelForTokenClassification.from_pretrained(
         MODEL_NAME, num_labels=len(label_list), id2label=dict(enumerate(label_list)),
-        label2id=label2id, use_safetensors=False,
-        # 2026-11-25: allenai/scibert_scivocab_uncased currently ships only
-        # pytorch_model.bin (no model.safetensors), so use_safetensors=True
-        # makes training fail. torch 2.8 (installed here) uses safe
-        # weights_only loading by default, so the .bin path is safe.
-        # Trainer.save_model still writes the fine-tuned NER head as
-        # safetensors, so inference/eval are unaffected.
+        label2id=label2id, use_safetensors=True,
+        # SciBERT's repo ships model.safetensors alongside the older
+        # pytorch_model.bin; forcing safetensors avoids transformers'
+        # torch.load-based loading path, which recent transformers versions
+        # refuse to use on torch<2.6 due to CVE-2025-32434.
     )
-
-    # Keep effective batch size = BATCH_SIZE on a 4 GB CUDA GPU: micro-batch 8
-    # with 2 accumulation steps + fp16 stops tensors spilling into system RAM.
-    # On CPU/MPS the full batch is used (no fp16).
-    micro_batch = max(1, BATCH_SIZE // 2) if torch.cuda.is_available() else BATCH_SIZE
-    grad_accum = max(1, BATCH_SIZE // micro_batch)
 
     args = TrainingArguments(
         output_dir=str(CHECKPOINT_DIR),
-        per_device_train_batch_size=micro_batch,
-        per_device_eval_batch_size=micro_batch,
-        gradient_accumulation_steps=grad_accum,
-        fp16=torch.cuda.is_available(),
+        per_device_train_batch_size=BATCH_SIZE,
+        per_device_eval_batch_size=BATCH_SIZE,
         num_train_epochs=8,
         learning_rate=3e-5,
         eval_strategy="epoch",
         save_strategy="epoch",
         load_best_model_at_end=True,
         logging_steps=50,
-        report_to="none",  # avoid TensorBoard → TensorFlow import hang
-        # Friend's GPU run omits this; force CPU only when no CUDA is present
-        # (Apple MPS OOMs during SciERC fine-tuning on this machine).
-        use_cpu=not torch.cuda.is_available(),
     )
     trainer = Trainer(
         model=model, args=args, train_dataset=train_ds, eval_dataset=dev_ds,
